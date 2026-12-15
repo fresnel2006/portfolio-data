@@ -1,6 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import styles from "./Portfolio.module.css";
 import photo from './assets/ma photo.jpg';
+import Avatar from "./Avatar.jsx";
+import { Loader, Cursor, Marquee, SplitText } from "./Effects.jsx";
+import { useStackCards, prefersReducedMotion } from "./motion.js";
+import { CacaoProject, CleaningShowcase, Services } from "./Sections.jsx";
+import Dashboards from "./Dashboards.jsx";
 // ─── Données ────────────────────────────────────────────────────────────────
 
 const orgLogos = {
@@ -57,22 +62,15 @@ const certifications = [
     { title: "Comprendre la syntaxe SQL de base", org: "Coursera", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/ISGDE4U9RNQQ" },
     { title: "Analyse de données avec SQL", org: "Coursera", date: "Apr 2026", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/MKKZXZJ9WFNT" },
     { title: "Fondations SQL", org: "Microsoft", date: "Nov 2025", category: "sql", badge: "SQL", url: "https://www.coursera.org/account/accomplishments/records/O37T7NBNHQG9" },
-<<<<<<< HEAD
     // PySpark (Data)
-=======
-    // PySpark & Pandas (Data)
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
     { title: "Analyse de données avec PySpark", org: "Coursera", date: "Apr 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/Q8CG52OJ6KRJ" },
     { title: "Introduction à PySpark", org: "Edureka", date: "Apr 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/MQREA033HWI3" },
     { title: "Prédiction de l'admission avec PySpark ML", org: "Coursera", date: "Feb 2026", category: "pyspark", badge: "ML", url: "https://www.coursera.org/account/accomplishments/records/Q4M9M3HVR5YU" },
     { title: "PySpark & Python : Guide pratique", org: "EDUCBA", date: "Feb 2026", category: "pyspark", badge: "PySpark", url: "https://www.coursera.org/account/accomplishments/records/9KUQA9QYH7FS" },
     { title: "Fondations PySpark", org: "Coursera", date: "Feb 2026", category: "pyspark", badge: "Data", url: "https://www.coursera.org/account/accomplishments/records/1G8YM43NJCAO" },
-<<<<<<< HEAD
     // Pandas / Analyse de données Python (Data)
     { title: "Analyse de données Python : Pandas & NumPy", org: "Coursera", date: "Jul 2026", category: "pyspark", badge: "Data Analysis", url: "https://coursera.org/verify/RUN6PIE8S6TH" },
     { title: "Fondations de l'analyse de données avec Pandas et Python", org: "Packt", date: "Jul 2026", category: "pyspark", badge: "Data Analysis", url: "https://coursera.org/verify/WRL6NOV5PTFF" },
-=======
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
     // Cloud & Data Infra
     { title: "Fondements de la base de données Oracle", org: "LearnQuest", date: "Apr 2026", category: "cloud", badge: "Database", url: "https://www.coursera.org/account/accomplishments/records/SIF9HZJYXQJK" },
     { title: "Microsoft Azure SQL", org: "Microsoft", date: "Apr 2026", category: "cloud", badge: "Cloud", url: "https://www.coursera.org/account/accomplishments/records/7GJA7ZOMXM0I" },
@@ -94,22 +92,26 @@ const certifications = [
     { title: "Spring MVC, Spring Boot et REST", org: "LearnQuest", date: "Nov 2025", category: "java", badge: "Java", url: "https://www.coursera.org/account/accomplishments/records/57DQ2Y13GZEZ" },
 ];
 
-const filterTabs = [
-<<<<<<< HEAD
-    { label: "Tout (27)", value: "all" },
-    { label: "SQL (5)", value: "sql" },
-    { label: "PySpark (7)", value: "pyspark" },
-=======
-    { label: "Tout (25)", value: "all" },
-    { label: "SQL (5)", value: "sql" },
-    { label: "PySpark & Pandas (5)", value: "pyspark" },
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
-    { label: "Cloud (5)", value: "cloud" },
-    { label: "Développement Mobile/Web (10)", value: "devweb" },
-];
-
 // Catégories regroupées sous l'onglet "Développement Mobile/Web"
 const devWebCategories = ["flutter", "web", "java"];
+
+const certFilters = {
+    all: () => true,
+    sql: (c) => c.category === "sql",
+    pyspark: (c) => c.category === "pyspark",
+    cloud: (c) => c.category === "cloud",
+    devweb: (c) => devWebCategories.includes(c.category),
+};
+
+const countCerts = (value) => certifications.filter(certFilters[value]).length;
+
+const filterTabs = [
+    { label: "Tout", value: "all" },
+    { label: "SQL", value: "sql" },
+    { label: "PySpark & Pandas", value: "pyspark" },
+    { label: "Cloud", value: "cloud" },
+    { label: "Développement Mobile/Web", value: "devweb" },
+];
 
 // ─── SVG inline réutilisables ────────────────────────────────────────────────
 
@@ -152,7 +154,7 @@ const DuckDbSvg = ({ className }) => (
 // directement en <img> pour garantir l'affichage.
 const PandasSvg = ({ className }) => (
     <img
-        src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg"
+        src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.18.0/icons/pandas/pandas-original.svg"
         alt="Pandas"
         className={className}
     />
@@ -184,23 +186,10 @@ const AirflowSvg = ({ className }) => (
     </svg>
 );
 
-<<<<<<< HEAD
-=======
-// Icône combinée PySpark + Pandas, utilisée partout où les deux technos
-// sont présentées comme un seul badge/tag ("PySpark & Pandas").
-const PySparkPandasSvg = ({ className }) => (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-        <PySparkSvg className={className} />
-        <PandasSvg className={className} />
-    </span>
-);
-
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
 // ─── Étagère technos (Hero) : une seule source de vérité pour icône + nom,
 // ce qui permet d'afficher un tooltip avec le nom au survol de chaque icône.
 // DATA & CLOUD en premier, DEV après.
 // Docker est désormais regroupé avec Supabase / Firebase / Git.
-<<<<<<< HEAD
 const techShelfItems = [
     // ── DATA & CLOUD (en premier) ──
     { label: "PySpark", cls: styles.textPyspark, render: () => <PySparkSvg className={styles.shelfSvgIcon} /> },
@@ -208,15 +197,6 @@ const techShelfItems = [
     { label: "DuckDB", cls: styles.textDuckdb, render: () => <DuckDbSvg className={styles.shelfSvgIcon} /> },
     { label: "Apache Airflow", cls: styles.textAirflow, render: () => <AirflowSvg className={styles.shelfSvgIcon} /> },
     { label: "Pandas", cls: styles.textPandas, render: () => <PandasSvg className={styles.shelfSvgIcon} /> },
-=======
-// PySpark et Pandas sont désormais regroupés en une seule entrée.
-const techShelfItems = [
-    // ── DATA & CLOUD (en premier) ──
-    { label: "PySpark & Pandas", cls: styles.textPyspark, render: () => <PySparkPandasSvg className={styles.shelfSvgIcon} /> },
-    { label: "Power BI", cls: styles.textPowerbi, render: () => <PowerBISvg className={styles.shelfSvgIcon} /> },
-    { label: "DuckDB", cls: styles.textDuckdb, render: () => <DuckDbSvg className={styles.shelfSvgIcon} /> },
-    { label: "Apache Airflow", cls: styles.textAirflow, render: () => <AirflowSvg className={styles.shelfSvgIcon} /> },
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
     { label: "SQL", cls: styles.textSql, icon: "devicon-postgresql-plain" },
     { label: "Python", cls: styles.textPython, icon: "devicon-python-plain" },
     { label: "Supabase", cls: styles.textSupabase, render: () => <SupabaseSvg className={styles.shelfSvgIcon} /> },
@@ -243,7 +223,9 @@ function Navbar() {
                 <nav className={styles.navLinks}>
                     <a href="#about" className={styles.navLinkHidden}>À propos</a>
                     <a href="#skills" className={styles.navLinkHidden}>Compétences</a>
-                    <a href="#projects" className={styles.navLinkHidden}>Projets</a>
+                    <a href="#featured" className={styles.navLinkHidden}>Projets</a>
+                    <a href="#dashboards" className={styles.navLinkHidden}>Dashboards</a>
+                    <a href="#cleaning" className={styles.navLinkHidden}>Avant / après</a>
                     <a href="#certifications" className={styles.navLinkHidden}>Certifications</a>
                     <a href="#experience" className={styles.navLinkHidden}>Expérience</a>
                     <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnGithub}>
@@ -258,32 +240,41 @@ function Navbar() {
 
 // ─── Composant Hero ──────────────────────────────────────────────────────────
 
-function Hero() {
+function Hero({ ready }) {
     return (
-        <section id="about" className={styles.heroSection}>
+        <section id="about" className={`${styles.heroSection} ${ready ? styles.heroReady : ""}`}>
             <div className={styles.heroContainer}>
                 <div className={styles.heroInfo}>
-                    <div className={styles.badgeStatus}>
-                        <span className={styles.statusDot}></span>
-                        Disponible pour stages & projets
+                    <div className={styles.heroBadges}>
+                        <div className={styles.badgeStatus}>
+                            <span className={styles.statusDot}></span>
+                            Disponible pour stages & projets
+                        </div>
+                        <a href="#featured" className={styles.badgeNew}>
+                            <span>À voir</span> Cacao & déforestation →
+                        </a>
                     </div>
-                    <h1 className={styles.heroTitle}>Data Engineer / Data Analyst</h1>
+                    <span className={styles.monoLabel}>{"// sql · pyspark · python — Abidjan"}</span>
+                    <h1 className={styles.heroTitle}>
+                        <span className={styles.heroLine}><SplitText text="Data Engineer" delay={0.1} /></span>
+                        <span className={`${styles.heroLine} ${styles.heroAccent}`}><SplitText text="Data Analyst" delay={0.5} /></span>
+                    </h1>
                     <p className={styles.heroDescription}>
                         Passionné par la donnée, je suis en formation en informatique et je construis
                         des pipelines qui collectent, nettoient et transforment des données brutes
-                        en informations exploitables du requêtage SQL au traitement distribué
+                        en informations exploitables, du requêtage SQL au traitement distribué
                         avec PySpark, jusqu'à la restitution via des tableaux de bord.<br /><br />
                         Je m'appuie sur des bases de données et services cloud (Firebase, Supabase,
                         PostgreSQL) pour structurer et exposer la donnée de façon fiable, et je
                         développe aussi des interfaces web et mobiles quand il faut connecter
                         ces données à des produits complets.<br /><br />
                         Curieux, rigoureux et méthodique, je continue d'apprendre chaque jour
-                        pour maîtriser tout l'écosystème data de la collecte au traitement
-                        jusqu'à l'analyse et livrer des solutions qui aident vraiment
+                        pour maîtriser tout l'écosystème data, de la collecte au traitement
+                        jusqu'à l'analyse, et livrer des solutions qui aident vraiment
                         à la prise de décision.
                     </p>
                     <div className={styles.heroActions}>
-                        <a href="#projects" className={styles.btnSecondary}>Voir mes projets</a>
+                        <a href="#featured" className={styles.btnSecondary}>Voir mes projets</a>
                         <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnPrimary}>
                             Voir GitHub
                             <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -294,20 +285,19 @@ function Hero() {
                     {/* Étagère technos : chaque icône affiche son nom en tooltip au survol */}
                     <div className={styles.miniTechShelf}>
                         {techShelfItems.map(({ label, cls, render, icon }) => (
-                            <div key={label} className={`${styles.shelfIcon} ${cls}`}>
-                                <span className={styles.shelfTooltip}>{label}</span>
+                            <div key={label} className={`${styles.shelfIcon} ${cls}`} data-tooltip={label}>
                                 {render ? render() : <i className={icon}></i>}
                             </div>
                         ))}
                     </div>
                 </div>
                 <div className={styles.heroImageWrapper}>
-                    <div className={styles.heroCard}>
-                        <img
-                            src={photo}
-                            alt="Traore Ange Fresnel"
-                        />
-                    </div>
+                    {/* Portrait pop art : la vraie photo apparaît au survol */}
+                    <Avatar photo={photo} />
+                    <span className={styles.flipHint}>
+                        <i className="fa-solid fa-wand-magic-sparkles"></i>
+                        Passe la souris pour voir la vraie photo
+                    </span>
                 </div>
             </div>
         </section>
@@ -353,13 +343,8 @@ function Skills() {
                     <div className={styles.badgeGrid}>
                         <div className={styles.techBadgePro}>
                             <div className={styles.badgeMain}>
-<<<<<<< HEAD
                                 <PySparkSvg className={styles.techSvgIcon} />
                                 PySpark
-=======
-                                <PySparkPandasSvg className={styles.techSvgIcon} />
-                                PySpark & Pandas
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
                             </div>
                             <span className={`${styles.techLevel} ${styles.textPyspark}`}>70%</span>
                         </div>
@@ -379,7 +364,6 @@ function Skills() {
                         </div>
                         <div className={styles.techBadgePro}>
                             <div className={styles.badgeMain}>
-<<<<<<< HEAD
                                 <PandasSvg className={styles.techSvgIcon} />
                                 Pandas
                             </div>
@@ -387,8 +371,6 @@ function Skills() {
                         </div>
                         <div className={styles.techBadgePro}>
                             <div className={styles.badgeMain}>
-=======
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
                                 <AirflowSvg className={styles.techSvgIcon} />
                                 Airflow
                             </div>
@@ -449,34 +431,159 @@ function Skills() {
 
 // ─── Composant Projects ──────────────────────────────────────────────────────
 
+const GH = "https://github.com/fresnel2006";
+
+const projects = [
+    {
+        title: "Hôtels & restaurants de Côte d'Ivoire",
+        category: "pyspark",
+        badge: "Données ivoiriennes",
+        text: "Nettoyage d'un jeu de données géographique : coordonnées extraites du texte, villes écrites en cyrillique traduites, accents normalisés et doublons supprimés.",
+        tags: ["PySpark", "Regex", "Géodonnées"],
+        links: [{ label: "GitHub", url: `${GH}/data-hotels-et-restaurations-en-cote-d-ivoire` }],
+        icon: "fa-solid fa-hotel",
+        visual: styles.visualHotels,
+    },
+    {
+        title: "Crimes à Los Angeles depuis 2020",
+        category: "pyspark",
+        badge: "Contrôle qualité",
+        text: "Préparation d'un fichier de signalements : dates reconstruites, codes contrôlés par plage de valeurs, âges impossibles et catégories inconnues écartés.",
+        tags: ["PySpark", "Python", "Data quality"],
+        links: [{ label: "GitHub", url: `${GH}/crime-data-usa` }],
+        icon: "fa-solid fa-shield-halved",
+        visual: styles.visualCrime,
+    },
+    {
+        title: "Décès 2025 en France",
+        category: "pyspark",
+        badge: "Fichier texte brut",
+        text: "Un fichier texte sans vraies colonnes, découpé avec des expressions régulières pour en sortir nom, localisation, date et identifiants.",
+        tags: ["PySpark", "Regex", "Parsing"],
+        links: [{ label: "GitHub", url: `${GH}/data-deces-2025-france` }],
+        icon: "fa-solid fa-file-lines",
+        visual: styles.visualUsine,
+    },
+    {
+        title: "Pêche industrielle & Covid-19",
+        category: "pyspark",
+        badge: "Données ivoiriennes",
+        text: "Deux jeux de données sur la Côte d'Ivoire remis au propre : libellés abrégés rendus lisibles, colonnes typées, dates converties et doublons retirés.",
+        tags: ["PySpark", "Python", "Typage"],
+        links: [{ label: "Pêche", url: `${GH}/data-chiffres-sur-la-peche-indistruelle-de-cote-d-ivoire` }, { label: "Covid-19", url: `${GH}/data-covid` }],
+        icon: "fa-solid fa-fish-fins",
+        visual: styles.visualPeche,
+    },
+    {
+        title: "Sneakers : Nike & StockX",
+        category: "pandas",
+        badge: "Ventes",
+        text: "Extraits de ventes de chaussures : prix en dollars convertis en nombres, dates et pointures typées, colonnes inutiles retirées, puis export d'un CSV propre.",
+        tags: ["Pandas", "Python", "CSV"],
+        links: [{ label: "Nike", url: `${GH}/nettoyage-ventes-nike` }, { label: "StockX", url: `${GH}/nettoyage-donnees-stockx` }],
+        icon: "fa-solid fa-tags",
+        visual: styles.visualData,
+    },
+    {
+        title: "Dépenses finance & données RH",
+        category: "pandas",
+        badge: "Pandas + PySpark",
+        text: "Deux fichiers volontairement sales : montants invalides, devises, dates et statuts de paiement harmonisés, lignes vides et doublons supprimés.",
+        tags: ["Pandas", "PySpark", "NumPy"],
+        links: [{ label: "GitHub", url: `${GH}/nettoyage-finance-rh` }],
+        icon: "fa-solid fa-coins",
+        visual: styles.visualCacao,
+    },
+    {
+        title: "RH : employés, projets & affectations",
+        category: "sql",
+        badge: "SQL",
+        text: "Trois CSV d'une entreprise fictive interrogés directement en SQL : texte normalisé, budgets typés et contrôle des villes manquantes.",
+        tags: ["DuckDB", "SQL", "Python"],
+        links: [{ label: "GitHub", url: `${GH}/analyse-rh-projets-duckdb` }],
+        icon: "fa-solid fa-people-group",
+        visual: styles.visualPeche,
+    },
+    {
+        title: "Applications web & mobiles",
+        category: "dev",
+        badge: "Mon autre portfolio",
+        text: "Je construis aussi les produits autour de la donnée : plateformes web, applis Flutter et API FastAPI. Tout est présenté dans mon portfolio de développeur.",
+        tags: ["React", "Flutter", "FastAPI", "Firebase"],
+        links: [{ label: "Voir le portfolio dev", url: "https://portfolio-dev-flame-eta.vercel.app", live: true }],
+        icon: "fa-solid fa-laptop-code",
+        visual: styles.visualDev,
+    },
+];
+
+const projectTabs = [
+    { label: "Tout", value: "all" },
+    { label: "PySpark", value: "pyspark" },
+    { label: "Pandas", value: "pandas" },
+    { label: "SQL", value: "sql" },
+    { label: "Dev", value: "dev" },
+];
+
+const categoryLabels = { pyspark: "PySpark", pandas: "Pandas", sql: "SQL", dev: "Dev" };
+
 function Projects() {
+    const [filter, setFilter] = useState("all");
+    const stackRef = useRef(null);
+    const shown = filter === "all" ? projects : projects.filter((p) => p.category === filter);
+    useStackCards(stackRef, [filter]);
+
     return (
         <section id="projects" className={styles.sectionProjects}>
             <div className={styles.sectionHeader}>
-                <span className={styles.sectionTag}>Portfolio</span>
-                <h2 className={styles.sectionTitle}>Projets Sélectionnés</h2>
+                <span className={styles.sectionTag}>Archives</span>
+                <h2 className={styles.sectionTitle}>Autres projets</h2>
+                <p className={styles.sectionSubtitle}>Nettoyage, typage et requêtes SQL, tous disponibles sur GitHub.</p>
             </div>
-            <div className={styles.projectsGrid}>
-                <div className={styles.projectCard}>
-                    <div className={styles.projectImage}>
-                        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80" alt="Data Engineering Project" />
-                    </div>
-                    <div className={styles.projectContent}>
-                        <div className={styles.projectTags}><span>PySpark</span><span>SQL</span><span>Big Data</span></div>
-                        <h3>Pipeline de données & Analytique</h3>
-                        <p>Développement de pipelines de données massives (ETL), requêtage complexe et nettoyage de données pour extraire des indicateurs décisionnels.</p>
-                    </div>
-                </div>
-                <div className={styles.projectCard}>
-                    <div className={styles.projectImage}>
-                        <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=800&q=80" alt="Mobile Project" />
-                    </div>
-                    <div className={styles.projectContent}>
-                        <div className={styles.projectTags}><span>Flutter</span><span>Firebase</span><span>Fullstack</span></div>
-                        <h3>Applications Mobiles Multiplateformes</h3>
-                        <p>Conception et architecture de plusieurs applications mobiles natives fluides, connectées à des services cloud temps réel.</p>
-                    </div>
-                </div>
+
+            <div className={styles.certFilters}>
+                {projectTabs.map(({ label, value }) => {
+                    const count = value === "all" ? projects.length : projects.filter((p) => p.category === value).length;
+                    return (
+                        <button
+                            key={value}
+                            className={`${styles.certFilterBtn} ${filter === value ? styles.certFilterBtnActive : ""}`}
+                            onClick={() => setFilter(value)}
+                        >
+                            {label} ({count})
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div ref={stackRef} className={styles.stack}>
+                {shown.map(({ title, category, badge, text, tags, links, icon, visual }, idx) => (
+                    <article key={title} className={styles.stackCard} style={{ top: `${96 + idx * 16}px` }}>
+                        <div className={styles.stackInner}>
+                            <div className={`${styles.stackMedia} ${visual}`}>
+                                <i className={icon}></i>
+                            </div>
+                            <div className={styles.stackContent}>
+                                <span className={styles.stackMeta}>
+                                    {String(idx + 1).padStart(2, "0")} / {String(shown.length).padStart(2, "0")} · {categoryLabels[category]}
+                                </span>
+                                <span className={styles.projectBadge}>{badge}</span>
+                                <h3>{title}</h3>
+                                <p>{text}</p>
+                                <div className={styles.projectTags}>{tags.map((t) => <span key={t}>{t}</span>)}</div>
+                                <div className={styles.projectLinks}>
+                                    {links.map(({ label, url, live }) => (
+                                        <a key={url} href={url} target="_blank" rel="noreferrer">
+                                            <i className={live ? "fa-solid fa-arrow-up-right-from-square" : "devicon-github-original"}></i> {label}
+                                        </a>
+                                    ))}
+                                </div>
+                            </div>
+                            <a href={links[0].url} target="_blank" rel="noreferrer" className={styles.stackArrow} aria-label={`Ouvrir ${title}`}>
+                                <i className="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </article>
+                ))}
             </div>
         </section>
     );
@@ -487,22 +594,14 @@ function Projects() {
 function Certifications() {
     const [activeFilter, setActiveFilter] = useState("all");
 
-    const filtered = activeFilter === "all"
-        ? certifications
-        : activeFilter === "devweb"
-            ? certifications.filter((c) => devWebCategories.includes(c.category))
-            : certifications.filter((c) => c.category === activeFilter);
+    const filtered = certifications.filter(certFilters[activeFilter]);
 
     return (
         <section id="certifications" className={styles.sectionCertifications}>
             <div className={styles.sectionHeader}>
                 <span className={styles.sectionTag}>Validations</span>
                 <h2 className={styles.sectionTitle}>Certifications Professionnelles</h2>
-<<<<<<< HEAD
-                <p className={styles.sectionSubtitle}>27 certifications obtenues en Data Engineering, Web, Mobile & Cloud</p>
-=======
-                <p className={styles.sectionSubtitle}>25 certifications obtenues en Data Engineering, Web, Mobile & Cloud</p>
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
+                <p className={styles.sectionSubtitle}>{certifications.length} certifications obtenues en Data Engineering, Web, Mobile & Cloud</p>
             </div>
 
             <div className={styles.certFilters}>
@@ -512,7 +611,7 @@ function Certifications() {
                         className={`${styles.certFilterBtn} ${activeFilter === value ? styles.certFilterBtnActive : ""}`}
                         onClick={() => setActiveFilter(value)}
                     >
-                        {label}
+                        {label} ({countCerts(value)})
                     </button>
                 ))}
             </div>
@@ -587,19 +686,15 @@ function Experience() {
                     </div>
                     <div className={styles.certsSummary}>
                         <div className={styles.certSummaryCard}>
-<<<<<<< HEAD
-                            <div className={styles.certCount}>12</div>
-=======
-                            <div className={styles.certCount}>10</div>
->>>>>>> 2868704d945dbb8db7d27a95b8e2368de316fb7c
+                            <div className={styles.certCount}>{countCerts("sql") + countCerts("pyspark")}</div>
                             <div className={styles.certLabel}>Ingénierie des données</div>
                         </div>
                         <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>8</div>
+                            <div className={styles.certCount}>{countCerts("devweb")}</div>
                             <div className={styles.certLabel}>Web & Mobile</div>
                         </div>
                         <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>7</div>
+                            <div className={styles.certCount}>{countCerts("cloud")}</div>
                             <div className={styles.certLabel}>Cloud & Infrastructure</div>
                         </div>
                     </div>
@@ -626,41 +721,72 @@ function Footer() {
                     <a href="https://linkedin.com/in/traore-ange-fresnel-a8324535b" target="_blank" rel="noreferrer">LinkedIn</a>
                 </div>
             </div>
+            <div className={styles.footerGiant} aria-hidden="true">Fresnel</div>
         </footer>
     );
 }
 
 // ─── Composant racine ────────────────────────────────────────────────────────
 
-export default function Portfolio() {
-    // Injecter les fonts & icônes depuis le head (une seule fois)
-    useEffect(() => {
-        const links = [
-            { href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap", rel: "stylesheet" },
-            { href: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css", rel: "stylesheet" },
-            { href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css", rel: "stylesheet" },
-        ];
-        links.forEach(({ href, rel }) => {
-            if (!document.querySelector(`link[href="${href}"]`)) {
-                const el = document.createElement("link");
-                el.rel = rel;
-                el.href = href;
-                document.head.appendChild(el);
-            }
-        });
+// L'écran de chargement ne s'affiche qu'une fois par session
+const shouldShowLoader = () => {
+    try {
+        return !prefersReducedMotion() && !sessionStorage.getItem("loaderVu");
+    } catch {
+        return false;
+    }
+};
 
+const marqueeWords = ["Data", "SQL", "PySpark", "Pandas", "DuckDB", "Airflow", "Python", "Power BI"];
+
+export default function Portfolio() {
+    const [loading, setLoading] = useState(shouldShowLoader);
+
+    const finishLoading = useCallback(() => {
+        try { sessionStorage.setItem("loaderVu", "1"); } catch { /* navigation privée */ }
+        setLoading(false);
+    }, []);
+
+    // Les polices et icônes sont chargées dans index.html (versions figées + SRI)
+    useEffect(() => {
         // Styles globaux body/html
         document.body.style.fontFamily = "'Inter', sans-serif";
         document.body.style.backgroundColor = "#0b0b0b";
         document.body.style.color = "#a3a3a3";
         document.body.style.lineHeight = "1.6";
         document.documentElement.style.scrollBehavior = "smooth";
+
+        // Apparition des cartes et des titres de section au défilement
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add(styles.revealVisible);
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        document
+            .querySelectorAll(`.${styles.reveal}, .${styles.sectionHeader}, .${styles.serviceRow}`)
+            .forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
     }, []);
+
+    // Pas de défilement pendant l'écran de chargement
+    useEffect(() => {
+        document.body.style.overflow = loading ? "hidden" : "";
+    }, [loading]);
 
     return (
         <>
+            {loading && <Loader onDone={finishLoading} />}
+            <Cursor />
             <Navbar />
-            <Hero />
+            <Hero ready={!loading} />
+            <Marquee words={marqueeWords} />
+            <CacaoProject />
+            <Dashboards />
+            <CleaningShowcase />
+            <Services />
             <Skills />
             <Projects />
             <Certifications />
