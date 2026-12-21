@@ -1,60 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import styles from "./Portfolio.module.css";
 import { prefersReducedMotion } from "./motion.js";
 
-// Effets visuels du portfolio : écran de chargement, curseur, bandeau défilant,
-// titres animés lettre par lettre, texte révélé au défilement et cartes empilées.
+// Effets visuels du portfolio : curseur, bandeau défilant et titres animés lettre par lettre.
 // Tout est fait maison (aucun script externe) pour garder une CSP stricte.
-
-
-
-// ─── Écran de chargement ─────────────────────────────────────────────────────
-
-const LOADER_STEPS = [
-    { at: 0, text: "$ python pipeline.py" },
-    { at: 30, text: "› lecture des données brutes…" },
-    { at: 65, text: "› nettoyage et transformation…" },
-    { at: 100, text: "✓ prêt" },
-];
-
-export function Loader({ onDone }) {
-    const [count, setCount] = useState(0);
-    const [leaving, setLeaving] = useState(false);
-
-    useEffect(() => {
-        const start = performance.now();
-        const duration = 1500;
-        let raf = 0;
-        let timer = 0;
-        const tick = (now) => {
-            const p = Math.min((now - start) / duration, 1);
-            setCount(Math.round((1 - Math.pow(1 - p, 3)) * 100));
-            if (p < 1) {
-                raf = requestAnimationFrame(tick);
-            } else {
-                setLeaving(true);
-                timer = setTimeout(onDone, 650);
-            }
-        };
-        raf = requestAnimationFrame(tick);
-        return () => {
-            cancelAnimationFrame(raf);
-            clearTimeout(timer);
-        };
-    }, [onDone]);
-
-    const lines = LOADER_STEPS.filter((s) => count >= s.at);
-
-    return (
-        <div className={`${styles.loader} ${leaving ? styles.loaderLeave : ""}`} role="status" aria-label="Chargement du portfolio">
-            <div className={styles.loaderLines}>
-                {lines.map((l) => <span key={l.text}>{l.text}</span>)}
-            </div>
-            <div className={styles.loaderCount}>{count}<small>%</small></div>
-            <div className={styles.loaderBar}><span style={{ transform: `scaleX(${count / 100})` }} /></div>
-        </div>
-    );
-}
 
 // ─── Curseur personnalisé (souris uniquement) ────────────────────────────────
 

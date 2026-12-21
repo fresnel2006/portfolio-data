@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import styles from "./Portfolio.module.css";
 import photo from './assets/ma photo.jpg';
 import Avatar from "./Avatar.jsx";
-import { Loader, Cursor, Marquee, SplitText } from "./Effects.jsx";
+import { Cursor, Marquee, SplitText } from "./Effects.jsx";
+import Swarm from "./Swarm.jsx";
 import { useStackCards, prefersReducedMotion } from "./motion.js";
 import { Services } from "./Sections.jsx";
 import Cleaning from "./Cleaning.jsx";
@@ -739,7 +740,7 @@ function Footer() {
 
 // ─── Composant racine ────────────────────────────────────────────────────────
 
-// L'écran de chargement ne s'affiche qu'une fois par session
+// L'ouverture avec l'essaim de curseurs ne se joue qu'une fois par session
 const shouldShowLoader = () => {
     try {
         return !prefersReducedMotion() && !sessionStorage.getItem("loaderVu");
@@ -752,6 +753,10 @@ const marqueeWords = ["Data", "SQL", "PySpark", "Pandas", "DuckDB", "Airflow", "
 
 export default function Portfolio() {
     const [loading, setLoading] = useState(shouldShowLoader);
+    const [ready, setReady] = useState(!loading);
+
+    // Le titre s'anime quand les curseurs ont tracé son cadre
+    const reveal = useCallback(() => setReady(true), []);
 
     const finishLoading = useCallback(() => {
         try { sessionStorage.setItem("loaderVu", "1"); } catch { /* navigation privée */ }
@@ -782,17 +787,11 @@ export default function Portfolio() {
         return () => observer.disconnect();
     }, []);
 
-    // Pas de défilement pendant l'écran de chargement
-    useEffect(() => {
-        document.body.style.overflow = loading ? "hidden" : "";
-    }, [loading]);
-
     return (
         <>
-            {loading && <Loader onDone={finishLoading} />}
             <Cursor />
             <Navbar />
-            <Hero ready={!loading} />
+            <Hero ready={ready} />
             <Marquee words={marqueeWords} />
             {/* Le résultat d'abord, puis comment il est construit */}
             <Dashboards />
@@ -803,6 +802,7 @@ export default function Portfolio() {
             <Certifications />
             <Experience />
             <Footer />
+            {!prefersReducedMotion() && <Swarm opening={loading} onReveal={reveal} onDone={finishLoading} />}
         </>
     );
 }
