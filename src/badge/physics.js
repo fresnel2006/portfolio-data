@@ -51,6 +51,8 @@ export function createRig({ anchor, drop, link, width, height, slot }) {
         grab: null,          // { node } ou { local }, et target
         axis: [0, -1, 0],
         breeze: 1,
+        calm: 1,             // frein du balancement : plus haut pendant que le badge rejoint sa place
+        steady: 2.6,         // frein de la rotation : plus haut, le badge se stabilise plus vite
     };
 
     const invInertia = (v) => {
@@ -118,12 +120,12 @@ export function createRig({ anchor, drop, link, width, height, slot }) {
             o.v = [o.v[0] * air, (o.v[1] - GRAVITY * h) * air, o.v[2] * air];
             o.p = add(o.p, o.v, h);
         }
-        const drag = Math.exp(-h * (held ? 7 : 1));
+        const drag = Math.exp(-h * (held ? 7 : rig.calm));
         card.v = [(card.v[0] + wind * h) * drag, (card.v[1] - GRAVITY * h) * drag, card.v[2] * drag * Math.exp(-h * 0.8)];
         // Le cordon tordu ramène la carte vers la face demandée
         const about = dot(card.w, rig.axis);
         const want = rig.face + rig.tilt[0] + rig.breeze * Math.sin(time * 0.6) * 0.07;
-        const pull = -(held ? 14 : 34) * Math.max(-4, Math.min(4, rig.twist - want)) - (held ? 5 : 2.6) * about;
+        const pull = -(held ? 14 : 34) * Math.max(-4, Math.min(4, rig.twist - want)) - (held ? 5 : rig.steady) * about;
         card.w = add(card.w, rig.axis, pull * h);
         card.w = add(card.w, rotate(card.q, [1, 0, 0]), rig.tilt[1] * 26 * h);
         const calm = Math.exp(-h * (held ? 5 : 1.1));
@@ -205,13 +207,35 @@ export function createRig({ anchor, drop, link, width, height, slot }) {
     };
 
     // Entrée : le cordon se déroule depuis le haut et le badge descend en se balançant un peu
-    rig.fall = () => {
-        card.q = spin(spin([0, 0, 0, 1], [0, 1, 0], 0.7), [0, 0, 1], 0.1);
-        rig.twist = -0.7;
+    rig.fall = (face = 0) => {
+        rig.face = face;
+        rig.twist = face - 0.7;
+        card.q = spin([0, Math.sin(-rig.twist / 2), 0, Math.cos(rig.twist / 2)], [0, 0, 1], 0.1);
         stretch = 0.08;
         place(anchor[1] - link - seg * (COUNT - 1) * stretch - hole[1]);
         card.v = [90, 0, 0];
     };
+
+    // Reprend le mouvement en cours d'un autre badge (la page a bougé pendant l'ouverture)
+    rig.adopt = (old) => {
+        nodes.forEach((o, i) => { o.p = old.nodes[i].p; o.v = old.nodes[i].v; });
+        Object.assign(card, old.card);
+        Object.assign(rig, { twist: old.twist, face: old.face, axis: old.axis, steady: old.steady, calm: old.calm });
+    };
+
+    // Retourne le badge avec un vrai élan
+    rig.flip = () => {
+        const turn = rig.face ? -1 : 1;
+        rig.face = rig.face ? 0 : Math.PI;
+        card.w = add(card.w, rig.axis, turn * 9);
+    };
+
+    // Déplace tout le badge, ou seulement son point d'accroche (le reste suit en se balançant)
+    rig.shift = (d) => {
+        nodes.forEach((o) => { o.p = add(o.p, d); });
+        card.p = add(card.p, d);
+    };
+    rig.hang = (d) => { nodes[0].p = add(anchor, d); };
 
     settle();
     return rig;

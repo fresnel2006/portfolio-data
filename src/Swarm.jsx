@@ -1,16 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
-import { createPortrait } from "./portrait.js";
+import { opening as intro } from "./opening.js";
 
-// Un essaim de curseurs construit la page : à l'ouverture il forme la photo de profil,
+// Un essaim de curseurs construit la page. À l'ouverture le badge pend seul à l'écran,
 // puis chaque curseur trace le cadre d'un élément et le contenu se dévoile dedans.
-// La même chose se répète pour chaque section au défilement.
+// Au défilement, chaque section est déjà là en sombre (jamais d'écran noir)
+// et les curseurs viennent l'allumer élément par élément.
 // Tout est dessiné sur un canvas posé par-dessus : la mise en page n'est jamais modifiée.
 
 // Durées en secondes. Tout est court : le visiteur doit pouvoir lire presque tout de suite.
 const DRAW = 0.46;      // tracé du cadre, le contenu se dévoile dedans en même temps
 const FADE = 0.45;      // disparition du cadre
+const PATIENCE = 2500;  // badge trop long à préparer (ms) : le site s'affiche sans l'attendre
+const LIMIT = 6000;     // dans tous les cas, le site est ouvert après ce délai
+const FAST = 1100;      // défilement rapide (px/s) : les curseurs accélèrent
 const MAX_WAIT = 0.18;  // au-delà, un élément se construit sans attendre un curseur
+const DIM = 0.34;       // lumière d'un élément que les curseurs n'ont pas encore allumé (voir le CSS)
+const SIZE = 1.25;      // taille des curseurs
 const GREEN = "16, 185, 129";
 const BLUE = "96, 165, 250";
 
@@ -19,13 +25,13 @@ const pick = (names) => names.map((n) => `.${styles[n]}`).join(", ");
 // Texte : simple cadre
 const TEXTS = pick([
     "navLogo", "monoLabel", "heroDescription", "sectionTag", "sectionTitle", "sectionSubtitle",
-    "dashTitle", "reportCaption", "dashSwap", "wipeFooter", "timelineItem",
+    "flipHint", "btnCv", "dashTitle", "reportCaption", "dashSwap", "wipeFooter", "pathStep", "aboutItem", "figure", "mission", "stageHead",
 ]) + `, .${styles.skillsCategory} > h3, .${styles.footerContent} > *, .${styles.dashHeader} > p, .${styles.wipeHeader} > p`;
 // Bloc : cadre avec un aplat qui s'efface
 const BLOCKS = pick([
-    "navLinks", "heroBadges", "heroActions", "miniTechShelf", "heroImageWrapper", "marquee",
+    "navLinks", "heroBadges", "heroActions", "miniTechShelf", "badgeScene", "marquee",
     "report", "reportMenu", "dashActions", "dashPipeline", "wipeStage", "serviceRow",
-    "techBadgePro", "techBadgeSimple", "certFilters", "projHead", "projDetail", "certItem", "certSummaryCard",
+    "techBadgePro", "techBadgeSimple", "certFilters", "projHead", "projDetail", "certItem", "stageMap",
 ]);
 // Titre d'accueil : il garde sa propre animation lettre par lettre
 const LETTERS = pick(["heroLine"]);
@@ -35,7 +41,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 const show = (el) => el.removeAttribute("data-swarm");
 
-function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
+function createSwarm(canvas, { opening, onReveal, onDone }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
         onReveal();
@@ -48,8 +54,10 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     let phase = opening ? "swarm" : "live";
     let openingJobs = null;
     let revealAt = Infinity;
+    let scrollY = window.scrollY, scrollAt = 0, speed = 0;
     const jobs = [];
     const kinds = new Map();
+    const clicks = [];
 
     const resize = () => {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -61,11 +69,12 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     };
     resize();
 
-    let portrait = opening ? createPortrait(photo, W, H) : null;
+    Object.assign(intro, { on: opening, failed: false, ready: false, seen: false, leave() { } });
+    const born = performance.now();
 
     // ── Curseurs ──
-    const cursors = Array.from({ length: W < 700 ? 11 : 20 }, (_, i) => ({
-        i, x: -60, y: -60, px: -60, py: -60, rot: 0, mode: "away", seed: Math.random() * 6.28, until: 0,
+    const cursors = Array.from({ length: W < 700 ? 13 : 24 }, (_, i) => ({
+        i, x: -60, y: -60, px: -60, py: -60, rot: 0, mode: "away", tail: [], seed: Math.random() * 6.28, until: 0,
     }));
 
     const placeOutside = (c, x, y) => {
@@ -75,6 +84,7 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         c.y = side === 2 ? H + 30 : y + (Math.random() - 0.5) * 240;
         c.px = c.x;
         c.py = c.y;
+        c.tail.length = 0;
     };
 
     const fly = (c, x, y, dur, mode) => {
@@ -93,25 +103,13 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         return k === 1;
     };
 
-    const swarmPoint = (c) => {
-        // Les grands curseurs tournent autour du portrait
-        const g = c.i % 2 ? 1 : -1, t = clock * 3.1 + g * 1.57 + (c.i / cursors.length) * 1.5;
-        const wave = Math.sin(c.seed + clock * 2.4) * 18;
-        return [
-            W / 2 + Math.cos(t) * (portrait.half[0] + 46 + wave) + Math.sin(c.seed * 7) * 18,
-            H / 2 + Math.sin(t) * (portrait.half[1] + 30 + wave) + Math.cos(c.seed * 5) * 18,
-        ];
-    };
-
     const moveCursor = (c, dt) => {
         if (c.mode === "away") return;
         c.px = c.x;
         c.py = c.y;
-        if (c.mode === "swarm") {
-            const [x, y] = swarmPoint(c), k = 1 - Math.exp(-dt * (5 + clock * 12));
-            c.x += (x - c.x) * k;
-            c.y += (y - c.y) * k;
-        } else if (c.mode === "fly") {
+        c.tail.push(c.x, c.y);
+        if (c.tail.length > 18) c.tail.splice(0, 2);
+        if (c.mode === "fly") {
             alongCurve(c);
         } else if (c.mode === "rest") {
             c.x += Math.cos(c.seed + clock * 1.6) * 16 * dt;
@@ -125,17 +123,48 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         }
         // En vol la pointe suit la trajectoire, au travail le curseur se redresse
         const vx = c.x - c.px, vy = c.y - c.py;
-        const free = c.mode === "swarm" || c.mode === "leave" || (c.mode === "fly" && clock - c.t0 < c.dur * 0.6);
+        const free = c.mode === "leave" || (c.mode === "fly" && clock - c.t0 < c.dur * 0.6);
         const goal = free && Math.hypot(vx, vy) > 0.4 ? Math.atan2(vy, vx) + 2.36 : 0;
         const diff = Math.atan2(Math.sin(goal - c.rot), Math.cos(goal - c.rot));
         c.rot += diff * (1 - Math.exp(-dt * 12));
     };
 
+    // Traînée derrière un curseur en vol
+    const drawTail = (c, color) => {
+        if (c.mode !== "fly" && c.mode !== "leave") return;
+        const n = c.tail.length;
+        ctx.strokeStyle = color || "#fff";
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < n; i += 2) {
+            ctx.globalAlpha = 0.45 * ((i + 2) / n) ** 2;
+            ctx.beginPath();
+            ctx.moveTo(c.tail[i], c.tail[i + 1]);
+            ctx.lineTo(c.tail[i + 2] ?? c.x, c.tail[i + 3] ?? c.y);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+    };
+
+    // Petit cercle au moment où un curseur lâche le cadre, comme un clic
+    const drawClicks = () => {
+        for (let i = clicks.length - 1; i >= 0; i--) {
+            const p = clicks[i], k = (clock - p.t0) / 0.34;
+            if (k >= 1) { clicks.splice(i, 1); continue; }
+            ctx.strokeStyle = `rgba(${p.color}, ${1 - k})`;
+            ctx.lineWidth = 2 * (1 - k) + 0.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4 + 20 * (1 - (1 - k) ** 3), 0, 6.283);
+            ctx.stroke();
+        }
+    };
+
     const drawCursor = (c, color) => {
         if (c.mode === "away") return;
+        drawTail(c, color);
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.rotate(c.rot);
+        ctx.scale(SIZE, SIZE);
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(0, 16.5);
@@ -162,6 +191,9 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
             t0: clock + Math.random() * (phase === "scatter" ? 0.16 : 0.05),
             inNav: navbar.contains(el),
             color: el.closest(`.${styles.sectionDash}`) ? BLUE : GREEN,
+            // Au défilement, l'élément est déjà là en sombre : le curseur l'allume, d'autant plus vite qu'on descend vite
+            live: phase === "live",
+            draw: phase !== "live" ? DRAW : speed > FAST ? 0.26 : 0.4,
         };
         jobs.push(job);
         wake();
@@ -170,9 +202,10 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
 
     const finish = (job) => {
         if (job.state === "done") return;
-        show(job.el);
+        if (!job.lit) show(job.el);
         job.state = "done";
         if (job.cursor) {
+            if (job.lit) clicks.push({ x: job.cursor.x, y: job.cursor.y, t0: clock, color: job.color });
             job.cursor.mode = "rest";
             job.cursor.until = clock + 0.6 + Math.random() * 0.8;
             job.cursor = null;
@@ -180,14 +213,26 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     };
 
     const revealContent = (job) => {
-        show(job.el);
-        if (job.kind === "letters") return;
-        // Le portrait contient le cordon, qui dépasse du cadre : il n'est pas découpé
-        const whole = job.el.classList.contains(styles.heroImageWrapper);
-        job.el.animate(
-            whole ? { opacity: [0, 1] } : { clipPath: ["inset(0 100% 70% 0)", "inset(-6px)"] },
-            { duration: DRAW * 1000, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
-        );
+        const { el } = job, duration = job.draw * 1000;
+        if (job.kind === "letters") { show(el); return; }
+        if (!job.live) {
+            show(el);
+            el.animate({ clipPath: ["inset(0 100% 70% 0)", "inset(-6px)"] }, { duration, easing: "cubic-bezier(0.4, 0, 0.3, 1)" });
+            return;
+        }
+        // Un masque : pleine lumière dans le cadre tiré par le curseur, le reste encore sombre
+        job.lit = true;
+        el.setAttribute("data-swarm", "lit");
+        const over = () => show(el);
+        if (getComputedStyle(el).maskImage !== "none") {
+            el.animate({ opacity: [DIM, 1] }, { duration }).finished.then(over, over);
+            return;
+        }
+        const maskImage = `linear-gradient(#000, #000), linear-gradient(rgba(0, 0, 0, ${DIM}), rgba(0, 0, 0, ${DIM}))`;
+        el.animate([
+            { maskImage, maskRepeat: "no-repeat", maskSize: "0% 0%, 100% 100%" },
+            { maskImage, maskRepeat: "no-repeat", maskSize: "100% 100%, 100% 100%" },
+        ], { duration, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }).finished.then(over, over);
     };
 
     const start = (job, r) => {
@@ -195,7 +240,7 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         let best = null, bestD = Infinity;
         const x = clamp(r.left, 0, W), y = clamp(r.top, 0, H);
         for (const c of cursors) {
-            if (c.mode === "fly" || c.mode === "work" || c.mode === "swarm") continue;
+            if (c.mode === "fly" || c.mode === "work") continue;
             const d = c.mode === "away" ? 900 : Math.hypot(c.x - x, c.y - y);
             if (d < bestD) { best = c; bestD = d; }
         }
@@ -204,7 +249,7 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         if (!best) { job.state = "draw"; revealContent(job); return; }
         if (best.mode === "away") placeOutside(best, x, y);
         const dist = Math.hypot(best.x - x, best.y - y);
-        fly(best, x, y, clamp(dist / 2400, 0.18, 0.36), "fly");
+        fly(best, x, y, speed > FAST ? clamp(dist / 4200, 0.1, 0.2) : clamp(dist / 2400, 0.18, 0.36), "fly");
         job.cursor = best;
         job.state = "fly";
     };
@@ -232,10 +277,10 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         }
         const t = clock - job.t0;
         if (job.state === "draw") {
-            k = easeInOut(clamp(t / DRAW, 0, 1));
+            k = easeInOut(clamp(t / job.draw, 0, 1));
             fill = 1 - k;
             if (c) { c.x = x + w * k; c.y = clamp(y + h * k, 0, H - 4); }
-            if (t >= DRAW) { finish(job); job.state = "fade"; job.t0 = clock; }
+            if (t >= job.draw) { finish(job); job.state = "fade"; job.t0 = clock; }
         } else if (job.state === "fade") {
             alpha = 1 - clamp(t / FADE, 0, 1);
             if (alpha === 0) job.state = "done";
@@ -290,14 +335,15 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     const scatter = () => {
         if (phase !== "swarm") return;
         phase = "scatter";
-        portrait.leave(clock);
+        intro.leave();
+        intro.on = false;
         show(navbar);
-        cursors.forEach((c) => { c.mode = "rest"; c.until = clock + 0.5 + Math.random() * 0.6; });
         const visible = [...kinds.keys()].filter((el) => {
             const r = el.getBoundingClientRect();
             return r.width && r.bottom > 0 && r.top < H;
         });
         openingJobs = visible.map(addJob).filter(Boolean);
+        kinds.forEach((kind, el) => el.hasAttribute("data-swarm") && el.setAttribute("data-swarm", "dim"));
         phase = "live";
         revealAt = clock + 0.1;
     };
@@ -308,26 +354,24 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     };
 
     const frame = (now) => {
-        const dt = Math.min((now - last) / 1000, phase === "swarm" ? 0.1 : 0.05);
+        // La première image peut être datée d'avant le départ : le temps ne recule jamais
+        const dt = clamp((now - last) / 1000, 0, phase === "swarm" ? 0.1 : 0.05);
         last = now;
         clock += dt;
         ctx.clearRect(0, 0, W, H);
 
-        if (portrait) {
-            portrait.draw(ctx, clock);
-            if (phase === "swarm" && portrait.done(clock)) scatter();
-            if (portrait.over(clock)) portrait = null;
-        }
+        if (phase === "swarm" && (intro.seen || intro.failed || now - born > (intro.ready ? LIMIT : PATIENCE))) scatter();
         if (clock >= revealAt) { revealAt = Infinity; onReveal(); }
 
         cursors.forEach((c) => moveCursor(c, dt));
         jobs.forEach(stepJob);
         for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].state === "done") jobs.splice(i, 1);
         if (openingJobs && revealAt === Infinity && openingJobs.every((j) => j.state === "done")) endOpening();
+        drawClicks();
         cursors.forEach((c) => drawCursor(c, c.i % 5 === 0 ? `rgb(${GREEN})` : c.i % 5 === 2 ? `rgb(${BLUE})` : null));
 
         // Plus rien à dessiner : la boucle s'arrête jusqu'à la prochaine section
-        const busy = portrait || openingJobs || jobs.length || cursors.some((c) => c.mode !== "away");
+        const busy = phase === "swarm" || openingJobs || jobs.length || clicks.length || cursors.some((c) => c.mode !== "away");
         raf = busy ? requestAnimationFrame(frame) : 0;
     };
 
@@ -343,10 +387,10 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         for (const e of entries) {
             if (!e.isIntersecting) continue;
             // Un grand bloc attend d'être assez visible pour qu'on le voie se construire
-            const enough = kinds.get(e.target) !== "block" || e.intersectionRatio >= 0.1 || e.intersectionRect.height > H * 0.12;
+            const enough = kinds.get(e.target) !== "block" || e.intersectionRect.height > Math.min(60, e.boundingClientRect.height * 0.3);
             if (enough) addJob(e.target);
         }
-    }, { threshold: [0, 0.1, 0.3] });
+    }, { threshold: [0, 0.02, 0.05, 0.1, 0.3] });
 
     const register = (selector, kind) => {
         document.querySelectorAll(selector).forEach((el) => {
@@ -364,20 +408,21 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         }
     }
     kinds.forEach((kind, el) => {
-        if (kind !== "letters") el.setAttribute("data-swarm", "wait");
+        if (kind !== "letters") el.setAttribute("data-swarm", el.getBoundingClientRect().top < H ? "wait" : "dim");
         observer.observe(el);
     });
 
     if (opening) {
         navbar.setAttribute("data-swarm", "nav");
-        cursors.forEach((c) => {
-            const a = Math.random() * 6.28;
-            c.x = W / 2 + Math.cos(a) * W * 0.62;
-            c.y = H / 2 + Math.sin(a) * H * 0.7;
-            c.mode = "swarm";
-        });
         wake();
     }
+
+    const onScroll = () => {
+        const now = performance.now(), y = window.scrollY, gap = Math.max(now - scrollAt, 8);
+        speed = gap > 250 ? 0 : speed * 0.5 + (Math.abs(y - scrollY) / gap) * 500;
+        scrollY = y;
+        scrollAt = now;
+    };
 
     const skip = () => {
         scatter();
@@ -388,10 +433,17 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         endOpening();
     };
 
+    const onKey = (e) => {
+        // Recharger la page (F5, Ctrl + R) ne doit pas compter comme "passer"
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(F\d|Shift)/.test(e.key)) return;
+        skip();
+    };
+
     // Défiler pendant l'ouverture lance tout de suite la construction
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", scatter, { passive: true });
     window.addEventListener("touchmove", scatter, { passive: true });
-    window.addEventListener("keydown", skip);
+    window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", skip);
     window.addEventListener("resize", resize);
 
@@ -399,9 +451,10 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
         destroy() {
             cancelAnimationFrame(raf);
             observer.disconnect();
+            window.removeEventListener("scroll", onScroll);
             window.removeEventListener("wheel", scatter);
             window.removeEventListener("touchmove", scatter);
-            window.removeEventListener("keydown", skip);
+            window.removeEventListener("keydown", onKey);
             window.removeEventListener("pointerdown", skip);
             window.removeEventListener("resize", resize);
             document.querySelectorAll("[data-swarm]").forEach(show);
@@ -409,15 +462,15 @@ function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     };
 }
 
-export default function Swarm({ opening, photo, onReveal, onDone }) {
+export default function Swarm({ opening, onReveal, onDone }) {
     const canvasRef = useRef(null);
     const [withOpening] = useState(opening);
 
     // Avant le premier affichage, pour que le contenu ne clignote pas
     useLayoutEffect(() => {
-        const swarm = createSwarm(canvasRef.current, { opening: withOpening, photo, onReveal, onDone });
+        const swarm = createSwarm(canvasRef.current, { opening: withOpening, onReveal, onDone });
         return () => swarm.destroy();
-    }, [withOpening, photo, onReveal, onDone]);
+    }, [withOpening, onReveal, onDone]);
 
     // Une impression montre toujours la page entière
     useEffect(() => {

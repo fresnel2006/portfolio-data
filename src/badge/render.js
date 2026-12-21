@@ -301,6 +301,10 @@ export async function createRenderer(canvas, art) {
 
     return {
         layout, resize, draw, print,
+        clear() {
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        },
         destroy() {
             free();
             Object.values(tex).forEach((t) => gl.deleteTexture(t));

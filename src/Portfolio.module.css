@@ -826,96 +826,6 @@
     }
 }
 
-.timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 36px;
-    padding-left: 20px;
-    border-left: 1px solid #1f1f1f;
-}
-
-.timelineItem {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    position: relative;
-}
-
-.timelineItem::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    background-color: #10b981;
-    border-radius: 50%;
-    position: absolute;
-    left: -24px;
-    top: 6px;
-}
-
-.timePeriod {
-    font-size: 0.88rem;
-    color: #525252;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-.timelineContent h3 {
-    color: #ffffff;
-    font-size: 1.13rem;
-    font-weight: 500;
-    margin-bottom: 4px;
-}
-
-.timelineContent p {
-    font-size: 0.97rem;
-    color: #737373;
-    font-weight: 300;
-    line-height: 1.6;
-}
-
-.certsSummary {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-}
-
-@media (min-width: 768px) {
-    .certsSummary {
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 10px;
-    }
-}
-
-.certSummaryCard {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 20px;
-    background-color: #0f0f0f;
-    border: 1px solid #1a1a1a;
-    border-radius: 14px;
-    text-align: center;
-    transition: border-color 0.2s;
-}
-
-.certSummaryCard:hover {
-    border-color: #333;
-}
-
-.certCount {
-    font-size: 2.2rem;
-    font-weight: 600;
-    color: #10b981;
-    margin-bottom: 8px;
-}
-
-.certLabel {
-    font-size: 0.97rem;
-    color: #737373;
-    font-weight: 400;
-}
-
 /* =========== FOOTER =========== */
 .mainFooter {
     background-color: #080808;
@@ -1394,6 +1304,95 @@ a.projectCard {
     pointer-events: none;
 }
 
+/* Ouverture : le badge pend seul entre les deux moitiés du mot */
+.intro {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+    font-size: var(--f, 0);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 46vmax 40vmax at 50% 42%, rgba(16, 185, 129, 0.17), transparent 72%);
+    opacity: 0;
+    transition: opacity 0.9s;
+}
+
+.intro span {
+    position: absolute;
+    top: var(--y);
+    overflow: hidden;
+    transform: translateY(-50%);
+}
+
+.intro span:first-of-type {
+    right: 50%;
+    color: #fff;
+}
+
+.intro span:last-of-type {
+    left: 50%;
+    color: #10b981;
+}
+
+/* Sur grand écran, chaque moitié sort de derrière le badge */
+.intro[data-side="true"] span:first-of-type {
+    right: calc(50% + var(--card) / 2 + 30px);
+}
+
+.intro[data-side="true"] span:last-of-type {
+    left: calc(50% + var(--card) / 2 + 30px);
+}
+
+.intro b {
+    display: block;
+    font-weight: inherit;
+    transform: translateX(105%);
+    transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.25s;
+}
+
+.intro span:last-of-type b {
+    transform: translateX(-105%);
+}
+
+.intro[data-state="in"]::before {
+    opacity: 1;
+}
+
+.intro[data-state="in"] span b {
+    transform: none;
+}
+
+/* Le coup : les mots s'écartent comme un rideau */
+.intro[data-state="out"]::before {
+    opacity: 0;
+    transition-duration: 0.35s;
+}
+
+.intro[data-state="out"] span {
+    overflow: visible;
+    transform: translate(-100vw, -50%);
+    transition: transform 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
+}
+
+.intro[data-state="out"] span:last-of-type {
+    transform: translate(100vw, -50%);
+}
+
+.intro[data-state="out"] span b {
+    transform: none;
+}
+
 /* En colonne, on laisse la hauteur du cordon au-dessus du badge */
 @media (max-width: 1023px) {
     .badgeRope {
@@ -1633,8 +1632,17 @@ a.projectCard {
 
 /* Élément qui attend que les curseurs viennent le construire */
 :global([data-swarm]) {
-    opacity: 0 !important;
     transition: none !important;
+}
+
+:global([data-swarm="wait"]),
+:global([data-swarm="nav"]) {
+    opacity: 0 !important;
+}
+
+/* Déjà là, en sombre : un curseur va venir l'allumer (valeur DIM de Swarm.jsx) */
+:global([data-swarm="dim"]) {
+    opacity: 0.34 !important;
 }
 
 /* ── Curseur personnalisé ── */
@@ -2009,6 +2017,17 @@ a.projectCard {
     color: #10b981;
 }
 
+.projIntro {
+    margin: 0 0 8px;
+    max-width: 40ch;
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    color: #fff;
+}
+
 .projText {
     margin: 0 0 22px;
     max-width: 58ch;
@@ -2096,7 +2115,426 @@ a.projectCard {
     }
 }
 
+/* CV sous le badge : au-dessus du canvas du cordon, pour rester cliquable */
+.btnCv {
+    position: relative;
+    z-index: 6;
+}
+
+/* ── Expérience : le stage raconté sur une carte ── */
+.stage {
+    display: grid;
+    gap: 40px;
+}
+
+.stage .sectionHeader {
+    margin-bottom: 36px;
+}
+
+/* En colonne, la carte passe juste au-dessus des missions qu'elle illustre */
+@media (max-width: 999px) {
+    .stage {
+        gap: 20px;
+    }
+
+    .stage > div {
+        display: contents;
+    }
+
+    .stage .sectionHeader {
+        margin-bottom: 12px;
+    }
+
+    .stage .missions {
+        order: 1;
+        margin-top: 0;
+    }
+}
+
+.stageHead {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 18px;
+}
+
+.stageHead p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #a3a3a3;
+}
+
+.stageHead strong {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.stageHead h3 {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: #fff;
+}
+
+.missions {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+}
+
+.mission {
+    position: relative;
+    padding: 18px 0;
+    border-bottom: 1px solid #1f1f1f;
+}
+
+.mission::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 1px;
+    background: #10b981;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.missionOn::after {
+    transform: none;
+    transition: transform 0.35s ease-out;
+}
+
+/* Le trait se remplit pendant que la mission est montrée */
+.missionsAuto .missionOn::after {
+    transition: none;
+    animation: missionTurn 6500ms linear;
+}
+
+@keyframes missionTurn {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+.mission button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1.12rem;
+    font-weight: 600;
+    text-align: left;
+    color: #8a8a8a;
+    cursor: pointer;
+    transition: color 0.25s;
+}
+
+.mission button:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 4px;
+}
+
+.mission p {
+    margin: 6px 0 0;
+    max-width: 58ch;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #8a8a8a;
+    transition: color 0.25s;
+}
+
+.missionOn button {
+    color: #fff;
+}
+
+.missionOn p {
+    color: #b5b5b5;
+}
+
+.stageMap {
+    margin: 0;
+}
+
+.stageMap canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: pan-y;
+}
+
+.stageMap figcaption {
+    margin-top: 12px;
+    font-size: 0.8rem;
+    text-align: center;
+    color: #8a8a8a;
+}
+
+.figures {
+    display: grid;
+    gap: 28px;
+    margin: 72px 0;
+}
+
+.figure {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.figure dd {
+    margin: 0;
+    font-size: clamp(3.2rem, 7vw, 5.6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: #fff;
+}
+
+.figure dt {
+    margin-top: 10px;
+    max-width: 26ch;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: #a3a3a3;
+}
+
+.path {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #1f1f1f;
+}
+
+.pathStep {
+    display: grid;
+    gap: 4px;
+    padding: 22px 0;
+    border-top: 1px solid #1f1f1f;
+}
+
+/* Années en lettres creuses, comme le nom en bas de page */
+.pathYear {
+    font-size: clamp(3.4rem, 9vw, 6.4rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px #5a5a5a;
+    transition: -webkit-text-stroke-color 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pathStep:hover .pathYear {
+    -webkit-text-stroke-color: #10b981;
+    transform: translateX(10px);
+}
+
+.pathStep h3 {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: #fff;
+}
+
+.pathStep p {
+    margin: 6px 0 0;
+    font-size: 0.98rem;
+    color: #a3a3a3;
+}
+
+@media (min-width: 700px) {
+    .pathWhen {
+        text-align: right;
+    }
+}
+
+.pathWhen {
+    font-size: 0.92rem;
+    color: #10b981;
+}
+
+.aboutMe {
+    display: grid;
+    gap: 28px;
+    margin: 48px 0 0;
+}
+
+.aboutItem dt {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.aboutItem dd {
+    margin: 6px 0 0;
+    max-width: 38ch;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #a3a3a3;
+}
+
+@media (min-width: 700px) {
+    .figures,
+    .aboutMe {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .pathStep {
+        grid-template-columns: 270px 1fr 160px;
+        align-items: center;
+        gap: 32px;
+    }
+}
+
+@media (min-width: 1000px) {
+    .stage {
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 56px;
+    }
+}
+
+/* ── Barre de défilement : un curseur glisse sur un rail ── */
+.rail {
+    display: none;
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    html {
+        scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar {
+        display: none;
+    }
+
+    .rail {
+        --rail: #10b981;
+        display: block;
+        position: fixed;
+        z-index: 90;
+        top: 96px;
+        right: 0;
+        bottom: 36px;
+        width: 24px;
+        opacity: 0;
+        touch-action: none;
+        user-select: none;
+        transition: opacity 0.4s;
+    }
+
+    .rail[data-blue] {
+        --rail: #60a5fa;
+    }
+
+    .railReady {
+        opacity: 1;
+    }
+
+    .rail::before,
+    .railFill {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 10px;
+        width: 2px;
+        height: 100%;
+        background: #262626;
+    }
+
+    .railFill {
+        background: var(--rail);
+        transform-origin: top;
+        transform: scaleY(0);
+        transition: background-color 0.3s;
+    }
+
+    .railTick {
+        position: absolute;
+        top: -1px;
+        right: 7px;
+        width: 8px;
+        height: 2px;
+        background: #4a4a4a;
+    }
+
+    .railThumb {
+        position: absolute;
+        top: 0;
+        right: 10px;
+        will-change: transform;
+    }
+
+    .railThumb svg {
+        display: block;
+        fill: var(--rail);
+        stroke: #0b0b0b;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        paint-order: stroke;
+        transform-origin: 100% 0;
+        transition: transform 0.2s, fill 0.3s;
+    }
+
+    .rail:hover svg,
+    .rail:active svg {
+        transform: scale(1.25);
+    }
+
+    .railName {
+        position: absolute;
+        top: 16px;
+        right: 13px;
+        padding: 3px 9px;
+        border-radius: 9px 2px 9px 9px;
+        background: var(--rail);
+        color: #0b0b0b;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transform: translateX(6px);
+        transition: opacity 0.2s, transform 0.2s, background-color 0.3s;
+    }
+
+    .rail[data-on] .railName,
+    .rail:hover .railName,
+    .rail:active .railName {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media print {
+    .rail {
+        display: none;
+    }
+}
+
 /* ── Pied de page : nom géant en lettres creuses ── */
+.emailPlain {
+    display: block;
+    width: fit-content;
+    margin: 18px auto 0;
+    font-size: 0.95rem;
+    color: #a3a3a3;
+    text-decoration: none;
+}
+
+.emailPlain:hover {
+    color: #10b981;
+}
+
 .mainFooter {
     overflow: hidden;
 }

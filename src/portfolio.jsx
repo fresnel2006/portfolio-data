@@ -4,6 +4,8 @@ import photo from './assets/ma photo.jpg';
 import Badge from "./Badge.jsx";
 import { Cursor, Marquee, SplitText } from "./Effects.jsx";
 import Swarm from "./Swarm.jsx";
+import ScrollRail from "./ScrollRail.jsx";
+import Journey from "./Journey.jsx";
 import { prefersReducedMotion } from "./motion.js";
 import { Services } from "./Sections.jsx";
 import Cleaning from "./Cleaning.jsx";
@@ -233,16 +235,29 @@ function Navbar() {
                     <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnGithub}>
                         <i className="devicon-github-original"></i> GitHub
                     </a>
-                    <a href="#contact" className={styles.btnPrimarySm}>Me contacter</a>
+                    <ContactLink className={styles.btnPrimarySm} />
                 </nav>
             </div>
         </header>
     );
 }
 
+// Sur ordinateur, un nouveau message s'ouvre dans Gmail. Sur téléphone, c'est l'application de mail.
+const EMAIL = "traoreangefresnel@gmail.com";
+const SUBJECT = encodeURIComponent("Contact depuis votre portfolio data");
+
+function ContactLink({ className }) {
+    const gmail = window.matchMedia("(pointer: fine)").matches;
+    return gmail ? (
+        <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}&su=${SUBJECT}`} target="_blank" rel="noreferrer" className={className}>Me contacter</a>
+    ) : (
+        <a href={`mailto:${EMAIL}?subject=${SUBJECT}`} className={className}>Me contacter</a>
+    );
+}
+
 // ─── Composant Hero ──────────────────────────────────────────────────────────
 
-function Hero({ ready }) {
+function Hero({ ready, intro }) {
     return (
         <section id="about" className={`${styles.heroSection} ${ready ? styles.heroReady : ""}`}>
             <div className={styles.heroContainer}>
@@ -295,7 +310,13 @@ function Hero({ ready }) {
                 </div>
                 <div className={styles.heroImageWrapper}>
                     {/* Portrait pop art accroché à un cordon : la vraie photo apparaît au survol */}
-                    <Badge photo={photo} />
+                    <Badge photo={photo} intro={intro} />
+                    <a href="/CV_Ange_Fresnel_TRAORE_Data.pdf" download className={`${styles.btnPrimary} ${styles.btnCv}`}>
+                        <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 3v13m0 0 5.5-5.5M12 16l-5.5-5.5M4 21h16" />
+                        </svg>
+                        Télécharger mon CV
+                    </a>
                 </div>
             </div>
         </section>
@@ -436,8 +457,9 @@ const projects = [
     {
         title: "Marchés alimentaires de Côte d'Ivoire",
         category: "pyspark",
-        badge: "ETL, données ivoiriennes",
-        text: "Préparation des 111 marchés suivis par le Programme alimentaire mondial : textes nettoyés, noms de zones harmonisés, latitudes et longitudes converties en nombres et contrôlées.",
+        badge: "111 marchés",
+        intro: "Situer les marchés que le Programme alimentaire mondial suit dans le pays.",
+        text: "Le fichier d'origine n'est pas prêt pour une carte : les coordonnées sont en texte et les noms de zones s'écrivent de plusieurs façons. Le script convertit latitudes et longitudes en nombres, écarte celles qui sortent des limites du globe et uniformise les noms.",
         tags: ["PySpark", "ETL", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/wfp-markets-civ` }],
         samples: [["région", "Vallee Du Bandama", "Vallee du bandama"], ["latitude", "\"7.68\" en texte", "7.68"], ["longitude", "hors de -180 à 180", "vide"]],
@@ -445,17 +467,19 @@ const projects = [
     {
         title: "Hôtels & restaurants de Côte d'Ivoire",
         category: "pyspark",
-        badge: "Données ivoiriennes",
-        text: "Nettoyage d'un jeu de données géographique : coordonnées extraites du texte, villes écrites en cyrillique traduites, accents normalisés et doublons supprimés.",
+        badge: "7 222 lieux",
+        intro: "Rendre exploitable un export cartographique des hôtels, restaurants, cafés et bars.",
+        text: "La position de chaque lieu est enfouie dans un bloc de texte et quelques villes sont en cyrillique. Le script en sort la longitude et la latitude, traduit les villes, retire les accents et signale clairement les informations manquantes.",
         tags: ["PySpark", "Regex", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/data-hotels-et-restaurations-en-cote-d-ivoire` }],
-        samples: [["ville", "Абиджан, Кот-д'Ивуар", "abidjan, cote d'ivoire"], ["nom", "Nuit de Saïgon", "nuit de saigon"], ["rue", "case vide", "non specifie"]],
+        samples: [["ville", "Абиджан, Кот-д'Ивуар", "abidjan, cote d'ivoire"], ["longitude", "\"coordinates\":[-3.991919", "-3.991919"], ["rue", "case vide", "non specifie"]],
     },
     {
         title: "Crimes à Los Angeles depuis 2020",
         category: "pyspark",
         badge: "Contrôle qualité",
-        text: "Préparation d'un fichier de signalements : dates reconstruites, codes contrôlés par plage de valeurs, âges impossibles et catégories inconnues écartés.",
+        intro: "Vérifier chaque signalement avant toute analyse.",
+        text: "Un code faux ou un âge impossible suffit à fausser un résultat. Le script reconstruit les dates, contrôle les codes de secteur, de crime, de lieu et d'arme, écarte les âges hors de 0 à 110 ans et remplace les lettres codées par des mots lisibles.",
         tags: ["PySpark", "Python", "Data quality"],
         links: [{ label: "GitHub", url: `${GH}/crime-data-usa` }],
         samples: [["date", "MM/JJ/AAAA AM", "AAAA-MM-JJ"], ["heure", "plus de 2359", "vide"], ["secteur", "code négatif", "code positif"]],
@@ -464,7 +488,8 @@ const projects = [
         title: "Décès 2025 en France",
         category: "pyspark",
         badge: "Fichier texte brut",
-        text: "Un fichier texte sans vraies colonnes, découpé avec des expressions régulières pour en sortir nom, localisation, date et identifiants.",
+        intro: "Transformer un fichier texte sans en-tête en vrai tableau.",
+        text: "Sur chaque ligne, le lieu, la date et les identifiants sont collés les uns aux autres. Des expressions régulières repèrent chaque partie et la rangent dans sa colonne, puis la date devient une vraie date, prête à être filtrée ou comptée.",
         tags: ["PySpark", "Regex", "Parsing"],
         links: [{ label: "GitHub", url: `${GH}/data-deces-2025-france` }],
         samples: [["fichier", "nom/localisation", "5 colonnes"], ["date", "AAAAMMJJ", "vraie date"], ["nom", "caractères parasites", "lettres seules"]],
@@ -472,8 +497,9 @@ const projects = [
     {
         title: "Pêche industrielle & Covid-19",
         category: "pyspark",
-        badge: "Données ivoiriennes",
-        text: "Deux jeux de données sur la Côte d'Ivoire remis au propre : libellés abrégés rendus lisibles, colonnes typées, dates converties et doublons retirés.",
+        badge: "743 lignes de pêche, 928 jours de Covid-19",
+        intro: "Remettre en état deux séries de données ivoiriennes.",
+        text: "Pour la pêche, de 1999 à 2012, les libellés abrégés sont écrits en toutes lettres et les valeurs converties en nombres. Pour le Covid-19, de mars 2020 à septembre 2022, un fichier de 67 colonnes retrouve de vrais nombres et de vraies dates.",
         tags: ["PySpark", "Python", "Typage"],
         links: [{ label: "Pêche", url: `${GH}/data-chiffres-sur-la-peche-indistruelle-de-cote-d-ivoire` }, { label: "Covid-19", url: `${GH}/data-covid` }],
         samples: [["statut", "Prix moyen / kg", "prix moyen par kg"], ["catégorie", "CHALUTIERE", "chalutiere"], ["valeur", "\"4691.606\" en texte", "4691.606"]],
@@ -481,8 +507,9 @@ const projects = [
     {
         title: "Sneakers : Nike & StockX",
         category: "pandas",
-        badge: "Ventes",
-        text: "Extraits de ventes de chaussures : prix en dollars convertis en nombres, dates et pointures typées, colonnes inutiles retirées, puis export d'un CSV propre.",
+        badge: "1 000 ventes StockX, 110 lignes Nike",
+        intro: "Préparer des ventes de sneakers pour comparer prix de revente et prix d'origine.",
+        text: "Sur StockX, les prix arrivent en texte avec le signe dollar et les dates au format américain : tout est converti. Côté Nike, les colonnes inutiles et les lignes incomplètes sont retirées. Chaque script enregistre un CSV propre.",
         tags: ["Pandas", "Python", "CSV"],
         links: [{ label: "Nike", url: `${GH}/nettoyage-ventes-nike` }, { label: "StockX", url: `${GH}/nettoyage-donnees-stockx` }],
         samples: [["date", "9/1/17", "2017-09-01"], ["prix", "$1,230", "1230.0"], ["marque", "· Yeezy", "yeezy"]],
@@ -490,8 +517,9 @@ const projects = [
     {
         title: "Dépenses finance & données RH",
         category: "pandas",
-        badge: "Pandas + PySpark",
-        text: "Deux fichiers volontairement sales : montants invalides, devises, dates et statuts de paiement harmonisés, lignes vides et doublons supprimés.",
+        badge: "1 360 dépenses, 1 200 lignes RH",
+        intro: "Nettoyer deux fichiers volontairement sales, comme on en reçoit en entreprise.",
+        text: "Côté finance, Pandas écarte les montants invalides, uniformise devises, services et statuts de paiement, lit des dates écrites dans plusieurs formats, puis retire doublons et lignes incomplètes. Côté RH, PySpark met au propre les noms des employés.",
         tags: ["Pandas", "PySpark", "NumPy"],
         links: [{ label: "GitHub", url: `${GH}/nettoyage-finance-rh` }],
         samples: [["date", "10 Mar 2026", "2026-03-10"], ["devise", "F CFA", "fcfa"], ["service", "PRODUCTION", "production"]],
@@ -499,8 +527,9 @@ const projects = [
     {
         title: "RH : employés, projets & affectations",
         category: "sql",
-        badge: "SQL",
-        text: "Trois CSV d'une entreprise fictive interrogés directement en SQL : texte normalisé, budgets typés et contrôle des villes manquantes.",
+        badge: "252 employés, 40 projets, 496 affectations",
+        intro: "Interroger trois fichiers CSV en SQL, sans installer de base de données.",
+        text: "DuckDB lit directement les fichiers. Les requêtes uniformisent noms, services et statuts, convertissent les budgets en nombres et comptent les employés sans ville, pour savoir ce qui manque avant d'analyser.",
         tags: ["DuckDB", "SQL", "Python"],
         links: [{ label: "GitHub", url: `${GH}/analyse-rh-projets-duckdb` }],
         samples: [["service", "SUPPORT CLIENT", "support client"], ["budget", "19000000", "19000000.0"], ["nom", "Djénéba Sylla", "djénéba sylla"]],
@@ -509,7 +538,8 @@ const projects = [
         title: "Applications web & mobiles",
         category: "dev",
         badge: "Mon autre portfolio",
-        text: "Je construis aussi les produits autour de la donnée : plateformes web, applis Flutter et API FastAPI. Tout est présenté dans mon portfolio de développeur.",
+        intro: "Construire aussi les applications autour de la donnée.",
+        text: "Plateformes web en React, applications mobiles en Flutter et API en FastAPI : mes projets de développeur ont leur propre portfolio.",
         tags: ["React", "Flutter", "FastAPI", "Firebase"],
         links: [{ label: "Voir le portfolio dev", url: "https://portfolio-dev-flame-eta.vercel.app", live: true }],
     },
@@ -571,7 +601,7 @@ function Projects() {
             </div>
 
             <ol className={styles.projList}>
-                {shown.map(({ title, category, badge, text, tags, links, samples }, i) => (
+                {shown.map(({ title, category, badge, intro, text, tags, links, samples }, i) => (
                     <li key={title}>
                         <button
                             type="button"
@@ -588,6 +618,7 @@ function Projects() {
                         {title === active && (
                             <div className={styles.projDetail}>
                                 <p className={styles.projBadge}>{badge}</p>
+                                <p className={styles.projIntro}>{intro}</p>
                                 <p className={styles.projText}>{text}</p>
                                 {samples && (
                                     <dl className={styles.projSamples}>
@@ -678,60 +709,6 @@ function Certifications() {
     );
 }
 
-// ─── Composant Experience ────────────────────────────────────────────────────
-
-function Experience() {
-    return (
-        <section id="experience" className={styles.sectionExperience}>
-            <div className={styles.gridTwoColumns}>
-                <div>
-                    <div className={`${styles.sectionHeader} ${styles.sectionHeaderLeft}`}>
-                        <span className={styles.sectionTag}>Parcours</span>
-                        <h2 className={styles.sectionTitle}>Expérience</h2>
-                    </div>
-                    <div className={styles.timeline}>
-                        <div className={styles.timelineItem}>
-                            <div className={styles.timePeriod}>2026 - Présent</div>
-                            <div className={styles.timelineContent}>
-                                <h3>Développeur Fullstack & Data</h3>
-                                <p>Conception et livraison de modules logiciels répondant à des besoins métiers réels. Intégration de pipelines de données et interfaces adaptées.</p>
-                            </div>
-                        </div>
-                        <div className={styles.timelineItem}>
-                            <div className={styles.timePeriod}>2025 - 2026</div>
-                            <div className={styles.timelineContent}>
-                                <h3>Créateur Indépendant</h3>
-                                <p>Déploiement d'applications mobiles (Flutter) et d'architectures backend (Spring Boot, Frameworks Web) disponibles sur GitHub.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <div className={`${styles.sectionHeader} ${styles.sectionHeaderLeft}`}>
-                        <span className={styles.sectionTag}>Réalisations</span>
-                        <h2 className={styles.sectionTitle}>Certifications</h2>
-                    </div>
-                    <div className={styles.certsSummary}>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>{countCerts("sql") + countCerts("pyspark")}</div>
-                            <div className={styles.certLabel}>Ingénierie des données</div>
-                        </div>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>{countCerts("devweb")}</div>
-                            <div className={styles.certLabel}>Web & Mobile</div>
-                        </div>
-                        <div className={styles.certSummaryCard}>
-                            <div className={styles.certCount}>{countCerts("cloud")}</div>
-                            <div className={styles.certLabel}>Cloud & Infrastructure</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
-}
-
 // ─── Composant Footer ────────────────────────────────────────────────────────
 
 function Footer() {
@@ -740,7 +717,8 @@ function Footer() {
             <div className={styles.footerContent}>
                 <h2>Construisons quelque chose d'exceptionnel.</h2>
                 <p>Ouvert aux collaborations techniques, opportunités de stage et projets stimulants.</p>
-                <a href="mailto:traoreangefresnel@gmail.com" className={styles.emailLink}>Me contacter</a>
+                <ContactLink className={styles.emailLink} />
+                <a href={`mailto:${EMAIL}`} className={styles.emailPlain}>{EMAIL}</a>
             </div>
             <div className={styles.footerBottom}>
                 <p>© 2026 Traore Ange Fresnel. Tous droits réservés.</p>
@@ -756,28 +734,17 @@ function Footer() {
 
 // ─── Composant racine ────────────────────────────────────────────────────────
 
-// L'ouverture avec l'essaim de curseurs ne se joue qu'une fois par session
-const shouldShowLoader = () => {
-    try {
-        return !prefersReducedMotion() && !sessionStorage.getItem("loaderVu");
-    } catch {
-        return false;
-    }
-};
-
 const marqueeWords = ["Data", "SQL", "PySpark", "Pandas", "DuckDB", "Airflow", "Python", "Power BI"];
 
 export default function Portfolio() {
-    const [loading, setLoading] = useState(shouldShowLoader);
+    // L'ouverture avec les curseurs se joue à chaque arrivée sur la page
+    const [loading, setLoading] = useState(() => !prefersReducedMotion());
     const [ready, setReady] = useState(!loading);
 
     // Le titre s'anime quand les curseurs ont tracé son cadre
     const reveal = useCallback(() => setReady(true), []);
 
-    const finishLoading = useCallback(() => {
-        try { sessionStorage.setItem("loaderVu", "1"); } catch { /* navigation privée */ }
-        setLoading(false);
-    }, []);
+    const finishLoading = useCallback(() => setLoading(false), []);
 
     // Les polices et icônes sont chargées dans index.html (versions figées + SRI)
     useEffect(() => {
@@ -796,7 +763,7 @@ export default function Portfolio() {
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.12 });
+        }, { rootMargin: "150% 0px 150% 0px" });
         document
             .querySelectorAll(`.${styles.reveal}, .${styles.sectionHeader}, .${styles.serviceRow}`)
             .forEach((el) => observer.observe(el));
@@ -807,7 +774,7 @@ export default function Portfolio() {
         <>
             <Cursor />
             <Navbar />
-            <Hero ready={ready} />
+            <Hero ready={ready} intro={loading} />
             <Marquee words={marqueeWords} />
             {/* Le résultat d'abord, puis comment il est construit */}
             <Dashboards />
@@ -816,9 +783,10 @@ export default function Portfolio() {
             <Skills />
             <Projects />
             <Certifications />
-            <Experience />
+            <Journey />
             <Footer />
-            {!prefersReducedMotion() && <Swarm opening={loading} photo={photo} onReveal={reveal} onDone={finishLoading} />}
+            <ScrollRail visible={ready} />
+            {!prefersReducedMotion() && <Swarm opening={loading} onReveal={reveal} onDone={finishLoading} />}
         </>
     );
 }
