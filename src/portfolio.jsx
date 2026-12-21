@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import styles from "./Portfolio.module.css";
 import photo from './assets/ma photo.jpg';
-import Avatar from "./Avatar.jsx";
+import Badge from "./Badge.jsx";
 import { Cursor, Marquee, SplitText } from "./Effects.jsx";
 import Swarm from "./Swarm.jsx";
-import { useStackCards, prefersReducedMotion } from "./motion.js";
+import { prefersReducedMotion } from "./motion.js";
 import { Services } from "./Sections.jsx";
 import Cleaning from "./Cleaning.jsx";
 import Dashboards from "./Dashboards.jsx";
@@ -258,8 +258,8 @@ function Hero({ ready }) {
                     </div>
                     <span className={styles.monoLabel}>{"// sql · pyspark · python — Abidjan"}</span>
                     <h1 className={styles.heroTitle}>
-                        <span className={styles.heroLine}><SplitText text="Data Engineer" delay={0.1} /></span>
-                        <span className={`${styles.heroLine} ${styles.heroAccent}`}><SplitText text="Data Analyst" delay={0.5} /></span>
+                        <span className={styles.heroLine}><SplitText text="Data Engineer" delay={0} step={0.018} /></span>
+                        <span className={`${styles.heroLine} ${styles.heroAccent}`}><SplitText text="Data Analyst" delay={0.1} step={0.018} /></span>
                     </h1>
                     <p className={styles.heroDescription}>
                         Passionné par la donnée, je suis en formation en informatique et je construis
@@ -294,12 +294,8 @@ function Hero({ ready }) {
                     </div>
                 </div>
                 <div className={styles.heroImageWrapper}>
-                    {/* Portrait pop art : la vraie photo apparaît au survol */}
-                    <Avatar photo={photo} />
-                    <span className={styles.flipHint}>
-                        <i className="fa-solid fa-wand-magic-sparkles"></i>
-                        Passe la souris pour voir la vraie photo
-                    </span>
+                    {/* Portrait pop art accroché à un cordon : la vraie photo apparaît au survol */}
+                    <Badge photo={photo} />
                 </div>
             </div>
         </section>
@@ -435,6 +431,7 @@ function Skills() {
 
 const GH = "https://github.com/fresnel2006";
 
+// samples : [colonne, avant, après], tirés des fichiers et des scripts de chaque dépôt
 const projects = [
     {
         title: "Marchés alimentaires de Côte d'Ivoire",
@@ -443,8 +440,7 @@ const projects = [
         text: "Préparation des 111 marchés suivis par le Programme alimentaire mondial : textes nettoyés, noms de zones harmonisés, latitudes et longitudes converties en nombres et contrôlées.",
         tags: ["PySpark", "ETL", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/wfp-markets-civ` }],
-        icon: "fa-solid fa-map-location-dot",
-        visual: styles.visualDev,
+        samples: [["région", "Vallee Du Bandama", "Vallee du bandama"], ["latitude", "\"7.68\" en texte", "7.68"], ["longitude", "hors de -180 à 180", "vide"]],
     },
     {
         title: "Hôtels & restaurants de Côte d'Ivoire",
@@ -453,8 +449,7 @@ const projects = [
         text: "Nettoyage d'un jeu de données géographique : coordonnées extraites du texte, villes écrites en cyrillique traduites, accents normalisés et doublons supprimés.",
         tags: ["PySpark", "Regex", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/data-hotels-et-restaurations-en-cote-d-ivoire` }],
-        icon: "fa-solid fa-hotel",
-        visual: styles.visualHotels,
+        samples: [["ville", "Абиджан, Кот-д'Ивуар", "abidjan, cote d'ivoire"], ["nom", "Nuit de Saïgon", "nuit de saigon"], ["rue", "case vide", "non specifie"]],
     },
     {
         title: "Crimes à Los Angeles depuis 2020",
@@ -463,8 +458,7 @@ const projects = [
         text: "Préparation d'un fichier de signalements : dates reconstruites, codes contrôlés par plage de valeurs, âges impossibles et catégories inconnues écartés.",
         tags: ["PySpark", "Python", "Data quality"],
         links: [{ label: "GitHub", url: `${GH}/crime-data-usa` }],
-        icon: "fa-solid fa-shield-halved",
-        visual: styles.visualCrime,
+        samples: [["date", "MM/JJ/AAAA AM", "AAAA-MM-JJ"], ["heure", "plus de 2359", "vide"], ["secteur", "code négatif", "code positif"]],
     },
     {
         title: "Décès 2025 en France",
@@ -473,8 +467,7 @@ const projects = [
         text: "Un fichier texte sans vraies colonnes, découpé avec des expressions régulières pour en sortir nom, localisation, date et identifiants.",
         tags: ["PySpark", "Regex", "Parsing"],
         links: [{ label: "GitHub", url: `${GH}/data-deces-2025-france` }],
-        icon: "fa-solid fa-file-lines",
-        visual: styles.visualUsine,
+        samples: [["fichier", "nom/localisation", "5 colonnes"], ["date", "AAAAMMJJ", "vraie date"], ["nom", "caractères parasites", "lettres seules"]],
     },
     {
         title: "Pêche industrielle & Covid-19",
@@ -483,8 +476,7 @@ const projects = [
         text: "Deux jeux de données sur la Côte d'Ivoire remis au propre : libellés abrégés rendus lisibles, colonnes typées, dates converties et doublons retirés.",
         tags: ["PySpark", "Python", "Typage"],
         links: [{ label: "Pêche", url: `${GH}/data-chiffres-sur-la-peche-indistruelle-de-cote-d-ivoire` }, { label: "Covid-19", url: `${GH}/data-covid` }],
-        icon: "fa-solid fa-fish-fins",
-        visual: styles.visualPeche,
+        samples: [["statut", "Prix moyen / kg", "prix moyen par kg"], ["catégorie", "CHALUTIERE", "chalutiere"], ["valeur", "\"4691.606\" en texte", "4691.606"]],
     },
     {
         title: "Sneakers : Nike & StockX",
@@ -493,8 +485,7 @@ const projects = [
         text: "Extraits de ventes de chaussures : prix en dollars convertis en nombres, dates et pointures typées, colonnes inutiles retirées, puis export d'un CSV propre.",
         tags: ["Pandas", "Python", "CSV"],
         links: [{ label: "Nike", url: `${GH}/nettoyage-ventes-nike` }, { label: "StockX", url: `${GH}/nettoyage-donnees-stockx` }],
-        icon: "fa-solid fa-tags",
-        visual: styles.visualData,
+        samples: [["date", "9/1/17", "2017-09-01"], ["prix", "$1,230", "1230.0"], ["marque", "· Yeezy", "yeezy"]],
     },
     {
         title: "Dépenses finance & données RH",
@@ -503,8 +494,7 @@ const projects = [
         text: "Deux fichiers volontairement sales : montants invalides, devises, dates et statuts de paiement harmonisés, lignes vides et doublons supprimés.",
         tags: ["Pandas", "PySpark", "NumPy"],
         links: [{ label: "GitHub", url: `${GH}/nettoyage-finance-rh` }],
-        icon: "fa-solid fa-coins",
-        visual: styles.visualCacao,
+        samples: [["date", "10 Mar 2026", "2026-03-10"], ["devise", "F CFA", "fcfa"], ["service", "PRODUCTION", "production"]],
     },
     {
         title: "RH : employés, projets & affectations",
@@ -513,8 +503,7 @@ const projects = [
         text: "Trois CSV d'une entreprise fictive interrogés directement en SQL : texte normalisé, budgets typés et contrôle des villes manquantes.",
         tags: ["DuckDB", "SQL", "Python"],
         links: [{ label: "GitHub", url: `${GH}/analyse-rh-projets-duckdb` }],
-        icon: "fa-solid fa-people-group",
-        visual: styles.visualPeche,
+        samples: [["service", "SUPPORT CLIENT", "support client"], ["budget", "19000000", "19000000.0"], ["nom", "Djénéba Sylla", "djénéba sylla"]],
     },
     {
         title: "Applications web & mobiles",
@@ -523,8 +512,6 @@ const projects = [
         text: "Je construis aussi les produits autour de la donnée : plateformes web, applis Flutter et API FastAPI. Tout est présenté dans mon portfolio de développeur.",
         tags: ["React", "Flutter", "FastAPI", "Firebase"],
         links: [{ label: "Voir le portfolio dev", url: "https://portfolio-dev-flame-eta.vercel.app", live: true }],
-        icon: "fa-solid fa-laptop-code",
-        visual: styles.visualDev,
     },
 ];
 
@@ -540,9 +527,25 @@ const categoryLabels = { pyspark: "PySpark", pandas: "Pandas", sql: "SQL", dev: 
 
 function Projects() {
     const [filter, setFilter] = useState("all");
-    const stackRef = useRef(null);
+    const [active, setActive] = useState(projects[0].title);
+    const anchor = useRef(null);
     const shown = filter === "all" ? projects : projects.filter((p) => p.category === filter);
-    useStackCards(stackRef, [filter]);
+
+    const choose = (value) => {
+        setFilter(value);
+        setActive((value === "all" ? projects : projects.filter((p) => p.category === value))[0].title);
+    };
+    // Sur téléphone le détail s'ouvre sous la ligne : elle reste sous le doigt quand l'autre se ferme
+    const open = (title, button) => {
+        anchor.current = { button, top: button.getBoundingClientRect().top };
+        setActive(title);
+    };
+    useLayoutEffect(() => {
+        if (!anchor.current) return;
+        const { button, top } = anchor.current, shift = button.getBoundingClientRect().top - top;
+        anchor.current = null;
+        if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: "instant" });
+    }, [active]);
 
     return (
         <section id="projects" className={styles.sectionProjects}>
@@ -559,7 +562,7 @@ function Projects() {
                         <button
                             key={value}
                             className={`${styles.certFilterBtn} ${filter === value ? styles.certFilterBtnActive : ""}`}
-                            onClick={() => setFilter(value)}
+                            onClick={() => choose(value)}
                         >
                             {label} ({count})
                         </button>
@@ -567,36 +570,49 @@ function Projects() {
                 })}
             </div>
 
-            <div ref={stackRef} className={styles.stack}>
-                {shown.map(({ title, category, badge, text, tags, links, icon, visual }, idx) => (
-                    <article key={title} className={styles.stackCard} style={{ top: `${96 + idx * 16}px` }}>
-                        <div className={styles.stackInner}>
-                            <div className={`${styles.stackMedia} ${visual}`}>
-                                <i className={icon}></i>
-                            </div>
-                            <div className={styles.stackContent}>
-                                <span className={styles.stackMeta}>
-                                    {String(idx + 1).padStart(2, "0")} / {String(shown.length).padStart(2, "0")} · {categoryLabels[category]}
-                                </span>
-                                <span className={styles.projectBadge}>{badge}</span>
-                                <h3>{title}</h3>
-                                <p>{text}</p>
+            <ol className={styles.projList}>
+                {shown.map(({ title, category, badge, text, tags, links, samples }, i) => (
+                    <li key={title}>
+                        <button
+                            type="button"
+                            className={`${styles.projHead} ${title === active ? styles.projHeadOn : ""}`}
+                            aria-expanded={title === active}
+                            onClick={(e) => open(title, e.currentTarget)}
+                            onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setActive(title); }}
+                            onPointerEnter={(e) => { if (e.pointerType === "mouse") setActive(title); }}
+                        >
+                            <span className={styles.projNum}>{String(i + 1).padStart(2, "0")}</span>
+                            <span className={styles.projName}>{title}</span>
+                            <span className={styles.projKind}>{categoryLabels[category]}</span>
+                        </button>
+                        {title === active && (
+                            <div className={styles.projDetail}>
+                                <p className={styles.projBadge}>{badge}</p>
+                                <p className={styles.projText}>{text}</p>
+                                {samples && (
+                                    <dl className={styles.projSamples}>
+                                        {samples.map(([name, raw, clean], n) => (
+                                            <div key={name} style={{ "--n": n }}>
+                                                <dt>{name}</dt>
+                                                <dd><del>{raw}</del><ins>{clean}</ins></dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                )}
                                 <div className={styles.projectTags}>{tags.map((t) => <span key={t}>{t}</span>)}</div>
-                                <div className={styles.projectLinks}>
+                                <div className={styles.dashActions}>
                                     {links.map(({ label, url, live }) => (
-                                        <a key={url} href={url} target="_blank" rel="noreferrer">
-                                            <i className={live ? "fa-solid fa-arrow-up-right-from-square" : "devicon-github-original"}></i> {label}
+                                        <a key={url} href={url} target="_blank" rel="noreferrer" className={styles.dashCode}>
+                                            <i className={live ? "fa-solid fa-arrow-up-right-from-square" : "devicon-github-original"}></i>
+                                            {live ? label : links.length > 1 ? `Code ${label}` : "Voir le code sur GitHub"}
                                         </a>
                                     ))}
                                 </div>
                             </div>
-                            <a href={links[0].url} target="_blank" rel="noreferrer" className={styles.stackArrow} aria-label={`Ouvrir ${title}`}>
-                                <i className="fa-solid fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </article>
+                        )}
+                    </li>
                 ))}
-            </div>
+            </ol>
         </section>
     );
 }

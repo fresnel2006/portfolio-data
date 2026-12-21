@@ -2,36 +2,35 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
 
 // Un essaim de curseurs construit la page : il tourne au centre de l'écran à l'ouverture,
-// puis chaque curseur trace le cadre d'un élément et le contenu apparaît dedans.
+// puis chaque curseur trace le cadre d'un élément et le contenu se dévoile dedans.
 // La même chose se répète pour chaque section au défilement.
 // Tout est dessiné sur un canvas posé par-dessus : la mise en page n'est jamais modifiée.
 
-const SWARM = 2;        // durée du vol au centre (s)
-const DRAW = 0.42;      // tracé du cadre
-const FILL = 0.5;       // arrivée du contenu
-const FADE = 0.4;       // disparition du cadre
-const MAX_WAIT = 0.45;  // au-delà, un élément se construit sans attendre un curseur
+// Durées en secondes. Tout est court : le visiteur doit pouvoir lire presque tout de suite.
+const SWARM = 1.05;     // vol au centre, à l'ouverture
+const DRAW = 0.46;      // tracé du cadre, le contenu se dévoile dedans en même temps
+const FADE = 0.45;      // disparition du cadre
+const MAX_WAIT = 0.18;  // au-delà, un élément se construit sans attendre un curseur
 const GREEN = "16, 185, 129";
 const BLUE = "96, 165, 250";
 
 const pick = (names) => names.map((n) => `.${styles[n]}`).join(", ");
 
-// Texte : dévoilé de gauche à droite, comme s'il était écrit
+// Texte : simple cadre
 const TEXTS = pick([
     "navLogo", "monoLabel", "heroDescription", "sectionTag", "sectionTitle", "sectionSubtitle",
     "dashTitle", "reportCaption", "dashSwap", "wipeFooter", "timelineItem",
 ]) + `, .${styles.skillsCategory} > h3, .${styles.footerContent} > *, .${styles.dashHeader} > p, .${styles.wipeHeader} > p`;
-// Bloc : un aplat, puis le contenu
+// Bloc : cadre avec un aplat qui s'efface
 const BLOCKS = pick([
     "navLinks", "heroBadges", "heroActions", "miniTechShelf", "heroImageWrapper", "marquee",
     "report", "reportMenu", "dashActions", "dashPipeline", "wipeStage", "serviceRow",
-    "techBadgePro", "techBadgeSimple", "certFilters", "stackInner", "certItem", "certSummaryCard",
+    "techBadgePro", "techBadgeSimple", "certFilters", "projHead", "projDetail", "certItem", "certSummaryCard",
 ]);
 // Titre d'accueil : il garde sa propre animation lettre par lettre
 const LETTERS = pick(["heroLine"]);
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 const show = (el) => el.removeAttribute("data-swarm");
@@ -41,7 +40,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     if (!ctx) {
         onReveal();
         onDone();
-        return { skip() { }, destroy() { } };
+        return { destroy() { } };
     }
 
     const navbar = document.querySelector(`.${styles.navbar}`);
@@ -107,7 +106,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         c.px = c.x;
         c.py = c.y;
         if (c.mode === "swarm") {
-            const [x, y] = swarmPoint(c), k = 1 - Math.exp(-dt * (2 + clock * 5));
+            const [x, y] = swarmPoint(c), k = 1 - Math.exp(-dt * (5 + clock * 12));
             c.x += (x - c.x) * k;
             c.y += (y - c.y) * k;
         } else if (c.mode === "fly") {
@@ -117,7 +116,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             c.y += Math.sin(c.seed * 2 + clock * 1.9) * 16 * dt;
             if (clock > c.until) {
                 const left = c.x < W / 2;
-                fly(c, left ? -40 : W + 40, clamp(c.y + (Math.random() - 0.3) * 260, -20, H + 20), 0.9, "leave");
+                fly(c, left ? -40 : W + 40, clamp(c.y + (Math.random() - 0.3) * 260, -20, H + 20), 0.85, "leave");
             }
         } else if (c.mode === "leave" && alongCurve(c)) {
             c.mode = "away";
@@ -158,7 +157,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         const job = {
             el, kind, state: "queue",
             // Départs décalés, pour que les curseurs ne bougent pas tous ensemble
-            t0: clock + Math.random() * (openingJobs === null && phase === "scatter" ? 0.6 : 0.2),
+            t0: clock + Math.random() * (phase === "scatter" ? 0.16 : 0.05),
             inNav: navbar.contains(el),
             color: el.closest(`.${styles.sectionDash}`) ? BLUE : GREEN,
         };
@@ -173,7 +172,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         job.state = "done";
         if (job.cursor) {
             job.cursor.mode = "rest";
-            job.cursor.until = clock + 0.5 + Math.random() * 1.1;
+            job.cursor.until = clock + 0.6 + Math.random() * 0.8;
             job.cursor = null;
         }
     };
@@ -181,12 +180,11 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     const revealContent = (job) => {
         show(job.el);
         if (job.kind === "letters") return;
-        const text = job.kind === "text";
+        // Le portrait contient le cordon, qui dépasse du cadre : il n'est pas découpé
+        const whole = job.el.classList.contains(styles.heroImageWrapper);
         job.el.animate(
-            text
-                ? { clipPath: ["inset(-10% 100% -10% 0)", "inset(-10% -2% -10% 0)"] }
-                : { opacity: [0, 1] },
-            { duration: FILL * 1000, easing: text ? "linear" : "ease-out" },
+            whole ? { opacity: [0, 1] } : { clipPath: ["inset(0 100% 70% 0)", "inset(-6px)"] },
+            { duration: DRAW * 1000, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
         );
     };
 
@@ -201,10 +199,10 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         }
         if (!best && clock - job.t0 < MAX_WAIT) return;
         job.t0 = clock;
-        if (!best) { job.state = "draw"; return; }
+        if (!best) { job.state = "draw"; revealContent(job); return; }
         if (best.mode === "away") placeOutside(best, x, y);
         const dist = Math.hypot(best.x - x, best.y - y);
-        fly(best, x, y, clamp(dist / 1500, 0.22, 0.55), "fly");
+        fly(best, x, y, clamp(dist / 2400, 0.18, 0.36), "fly");
         job.cursor = best;
         job.state = "fly";
     };
@@ -228,22 +226,14 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             c.mode = "work";
             job.state = "draw";
             job.t0 = clock;
+            revealContent(job);
         }
         const t = clock - job.t0;
         if (job.state === "draw") {
             k = easeInOut(clamp(t / DRAW, 0, 1));
-            fill = k;
+            fill = 1 - k;
             if (c) { c.x = x + w * k; c.y = clamp(y + h * k, 0, H - 4); }
-            if (t >= DRAW) { job.state = "fill"; job.t0 = clock; revealContent(job); }
-        } else if (job.state === "fill") {
-            const f = clamp(t / FILL, 0, 1);
-            fill = 1 - easeOut(f);
-            if (c && job.kind === "text") {
-                // Revient à gauche et pousse le texte
-                c.x = x + w * f;
-                c.y = clamp(y + h * 0.5, 0, H - 4);
-            }
-            if (t >= FILL) { finish(job); job.state = "fade"; job.t0 = clock; }
+            if (t >= DRAW) { finish(job); job.state = "fade"; job.t0 = clock; }
         } else if (job.state === "fade") {
             alpha = 1 - clamp(t / FADE, 0, 1);
             if (alpha === 0) job.state = "done";
@@ -299,14 +289,14 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         if (phase !== "swarm") return;
         phase = "scatter";
         show(navbar);
-        cursors.forEach((c) => { c.mode = "rest"; c.until = clock + 1 + Math.random(); });
+        cursors.forEach((c) => { c.mode = "rest"; c.until = clock + 0.5 + Math.random() * 0.6; });
         const visible = [...kinds.keys()].filter((el) => {
             const r = el.getBoundingClientRect();
             return r.width && r.bottom > 0 && r.top < H;
         });
         openingJobs = visible.map(addJob).filter(Boolean);
         phase = "live";
-        revealAt = clock + 0.75;
+        revealAt = clock + 0.1;
     };
 
     const endOpening = () => {
@@ -321,7 +311,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         ctx.clearRect(0, 0, W, H);
 
         if (phase === "swarm") {
-            const a = Math.min(clock * 2, 1, (SWARM - clock) * 4);
+            const a = Math.min(clock * 6, 1, (SWARM - clock) * 6);
             ctx.font = "700 30px Poppins, sans-serif";
             ctx.textAlign = "center";
             ctx.fillStyle = `rgba(255, 255, 255, ${0.28 * clamp(a, 0, 1)})`;
@@ -354,10 +344,10 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         for (const e of entries) {
             if (!e.isIntersecting) continue;
             // Un grand bloc attend d'être assez visible pour qu'on le voie se construire
-            const enough = kinds.get(e.target) !== "block" || e.intersectionRatio >= 0.25 || e.intersectionRect.height > H * 0.3;
+            const enough = kinds.get(e.target) !== "block" || e.intersectionRatio >= 0.1 || e.intersectionRect.height > H * 0.12;
             if (enough) addJob(e.target);
         }
-    }, { threshold: [0, 0.25, 0.5] });
+    }, { threshold: [0, 0.1, 0.3] });
 
     const register = (selector, kind) => {
         document.querySelectorAll(selector).forEach((el) => {
@@ -403,16 +393,17 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     window.addEventListener("wheel", scatter, { passive: true });
     window.addEventListener("touchmove", scatter, { passive: true });
     window.addEventListener("keydown", skip);
+    window.addEventListener("pointerdown", skip);
     window.addEventListener("resize", resize);
 
     return {
-        skip,
         destroy() {
             cancelAnimationFrame(raf);
             observer.disconnect();
             window.removeEventListener("wheel", scatter);
             window.removeEventListener("touchmove", scatter);
             window.removeEventListener("keydown", skip);
+            window.removeEventListener("pointerdown", skip);
             window.removeEventListener("resize", resize);
             document.querySelectorAll("[data-swarm]").forEach(show);
         },
@@ -421,13 +412,11 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
 
 export default function Swarm({ opening, onReveal, onDone }) {
     const canvasRef = useRef(null);
-    const swarmRef = useRef(null);
     const [withOpening] = useState(opening);
 
     // Avant le premier affichage, pour que le contenu ne clignote pas
     useLayoutEffect(() => {
         const swarm = createSwarm(canvasRef.current, { opening: withOpening, onReveal, onDone });
-        swarmRef.current = swarm;
         return () => swarm.destroy();
     }, [withOpening, onReveal, onDone]);
 
@@ -438,12 +427,5 @@ export default function Swarm({ opening, onReveal, onDone }) {
         return () => window.removeEventListener("beforeprint", showAll);
     }, []);
 
-    return (
-        <>
-            <canvas ref={canvasRef} className={styles.swarm} aria-hidden="true" />
-            {opening && (
-                <button type="button" className={styles.swarmSkip} onClick={() => swarmRef.current?.skip()}>Passer</button>
-            )}
-        </>
-    );
+    return <canvas ref={canvasRef} className={styles.swarm} aria-hidden="true" />;
 }
