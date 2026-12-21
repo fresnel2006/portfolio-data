@@ -4,7 +4,8 @@ import { opening as intro } from "./opening.js";
 
 // Un essaim de curseurs construit la page. À l'ouverture le badge pend seul à l'écran,
 // puis chaque curseur trace le cadre d'un élément et le contenu se dévoile dedans.
-// La même chose se répète pour chaque section au défilement.
+// Au défilement, chaque section est déjà là en sombre
+// et les curseurs viennent l'allumer élément par élément.
 // Tout est dessiné sur un canvas posé par-dessus : la mise en page n'est jamais modifiée.
 
 // Durées en secondes. Tout est court : le visiteur doit pouvoir lire presque tout de suite.
@@ -13,6 +14,7 @@ const FADE = 0.45;      // disparition du cadre
 const PATIENCE = 2500;  // badge trop long à préparer (ms) : le site s'affiche sans l'attendre
 const LIMIT = 6000;     // dans tous les cas, le site est ouvert après ce délai
 const MAX_WAIT = 0.18;  // au-delà, un élément se construit sans attendre un curseur
+const DIM = 0.34;       // lumière d'un élément que les curseurs n'ont pas encore allumé (voir le CSS)
 const GREEN = "16, 185, 129";
 const BLUE = "96, 165, 250";
 
@@ -151,6 +153,8 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             t0: clock + Math.random() * (phase === "scatter" ? 0.16 : 0.05),
             inNav: navbar.contains(el),
             color: el.closest(`.${styles.sectionDash}`) ? BLUE : GREEN,
+            // Au défilement, l'élément est déjà là en sombre : le curseur l'allume
+            live: phase === "live",
         };
         jobs.push(job);
         wake();
@@ -159,7 +163,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
 
     const finish = (job) => {
         if (job.state === "done") return;
-        show(job.el);
+        if (!job.lit) show(job.el);
         job.state = "done";
         if (job.cursor) {
             job.cursor.mode = "rest";
@@ -169,12 +173,26 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     };
 
     const revealContent = (job) => {
-        show(job.el);
-        if (job.kind === "letters") return;
-        job.el.animate(
-            { clipPath: ["inset(0 100% 70% 0)", "inset(-6px)"] },
-            { duration: DRAW * 1000, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
-        );
+        const { el } = job, duration = DRAW * 1000;
+        if (job.kind === "letters") { show(el); return; }
+        if (!job.live) {
+            show(el);
+            el.animate({ clipPath: ["inset(0 100% 70% 0)", "inset(-6px)"] }, { duration, easing: "cubic-bezier(0.4, 0, 0.3, 1)" });
+            return;
+        }
+        // Un masque : pleine lumière dans le cadre tiré par le curseur, le reste encore sombre
+        job.lit = true;
+        el.setAttribute("data-swarm", "lit");
+        const over = () => show(el);
+        if (getComputedStyle(el).maskImage !== "none") {
+            el.animate({ opacity: [DIM, 1] }, { duration }).finished.then(over, over);
+            return;
+        }
+        const maskImage = `linear-gradient(#000, #000), linear-gradient(rgba(0, 0, 0, ${DIM}), rgba(0, 0, 0, ${DIM}))`;
+        el.animate([
+            { maskImage, maskRepeat: "no-repeat", maskSize: "0% 0%, 100% 100%" },
+            { maskImage, maskRepeat: "no-repeat", maskSize: "100% 100%, 100% 100%" },
+        ], { duration, easing: "cubic-bezier(0.65, 0, 0.35, 1)" }).finished.then(over, over);
     };
 
     const start = (job, r) => {
@@ -285,6 +303,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             return r.width && r.bottom > 0 && r.top < H;
         });
         openingJobs = visible.map(addJob).filter(Boolean);
+        kinds.forEach((kind, el) => el.hasAttribute("data-swarm") && el.setAttribute("data-swarm", "dim"));
         phase = "live";
         revealAt = clock + 0.1;
     };
@@ -348,7 +367,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         }
     }
     kinds.forEach((kind, el) => {
-        if (kind !== "letters") el.setAttribute("data-swarm", "wait");
+        if (kind !== "letters") el.setAttribute("data-swarm", el.getBoundingClientRect().top < H ? "wait" : "dim");
         observer.observe(el);
     });
 
