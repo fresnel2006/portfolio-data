@@ -1632,17 +1632,8 @@ a.projectCard {
 
 /* Élément qui attend que les curseurs viennent le construire */
 :global([data-swarm]) {
-    transition: none !important;
-}
-
-:global([data-swarm="wait"]),
-:global([data-swarm="nav"]) {
     opacity: 0 !important;
-}
-
-/* Déjà là, en sombre : un curseur va venir l'allumer (valeur DIM de Swarm.jsx) */
-:global([data-swarm="dim"]) {
-    opacity: 0.34 !important;
+    transition: none !important;
 }
 
 /* ── Curseur personnalisé ── */
