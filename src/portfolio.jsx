@@ -2,7 +2,8 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react
 import styles from "./Portfolio.module.css";
 import photo from './assets/ma photo.jpg';
 import Badge from "./Badge.jsx";
-import { Cursor, Marquee, SplitText } from "./Effects.jsx";
+import Cursor from "./Cursor.jsx";
+import { Marquee, SplitText } from "./Effects.jsx";
 import Swarm from "./Swarm.jsx";
 import ScrollRail from "./ScrollRail.jsx";
 import Journey from "./Journey.jsx";
@@ -459,10 +460,15 @@ const projects = [
         category: "pyspark",
         badge: "111 marchés",
         intro: "Situer les marchés que le Programme alimentaire mondial suit dans le pays.",
-        text: "Le fichier d'origine n'est pas prêt pour une carte : les coordonnées sont en texte et les noms de zones s'écrivent de plusieurs façons. Le script convertit latitudes et longitudes en nombres, écarte celles qui sortent des limites du globe et uniformise les noms.",
+        text: "Le fichier d'origine n'est pas prêt pour une carte : les coordonnées sont en texte et les noms ont des espaces et des majuscules en trop. Le script convertit latitudes et longitudes en nombres, écarte celles qui sortent des limites du globe et uniformise les noms.",
         tags: ["PySpark", "ETL", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/wfp-markets-civ` }],
-        samples: [["région", "Vallee Du Bandama", "Vallee du bandama"], ["latitude", "\"7.68\" en texte", "7.68"], ["longitude", "hors de -180 à 180", "vide"]],
+        dirty: [
+            ["111", "positions écrites en texte", "\"7.68\"", "7.68"],
+            ["4", "zones avec une majuscule à chaque mot", "Vallee Du Bandama", "Vallee du bandama"],
+            ["1", "marché précédé d'un espace", "\" Gbongaha\"", "Gbongaha"],
+            ["0", "position hors du globe après contrôle", "", "rien à écarter"],
+        ],
     },
     {
         title: "Hôtels & restaurants de Côte d'Ivoire",
@@ -472,17 +478,28 @@ const projects = [
         text: "La position de chaque lieu est enfouie dans un bloc de texte et quelques villes sont en cyrillique. Le script en sort la longitude et la latitude, traduit les villes, retire les accents et signale clairement les informations manquantes.",
         tags: ["PySpark", "Regex", "Géodonnées"],
         links: [{ label: "GitHub", url: `${GH}/data-hotels-et-restaurations-en-cote-d-ivoire` }],
-        samples: [["ville", "Абиджан, Кот-д'Ивуар", "abidjan, cote d'ivoire"], ["longitude", "\"coordinates\":[-3.991919", "-3.991919"], ["rue", "case vide", "non specifie"]],
+        dirty: [
+            ["7 222", "positions enfermées dans un bloc de texte", "\"coordinates\":[-3.9919196", "-3.9919196"],
+            ["6 976", "lieux sans ville", "case vide", "non specifie"],
+            ["2 887", "lignes avec des accents à uniformiser", "Hôtel", "hotel"],
+            ["4", "villes écrites en cyrillique", "Абиджан", "abidjan"],
+        ],
     },
     {
         title: "Crimes à Los Angeles depuis 2020",
         category: "pyspark",
-        badge: "Contrôle qualité",
+        badge: "1 004 894 signalements",
+        note: "Comptes faits sur la base publique de la ville.",
         intro: "Vérifier chaque signalement avant toute analyse.",
         text: "Un code faux ou un âge impossible suffit à fausser un résultat. Le script reconstruit les dates, contrôle les codes de secteur, de crime, de lieu et d'arme, écarte les âges hors de 0 à 110 ans et remplace les lettres codées par des mots lisibles.",
         tags: ["PySpark", "Python", "Data quality"],
         links: [{ label: "GitHub", url: `${GH}/crime-data-usa` }],
-        samples: [["date", "MM/JJ/AAAA AM", "AAAA-MM-JJ"], ["heure", "plus de 2359", "vide"], ["secteur", "code négatif", "code positif"]],
+        dirty: [
+            ["1 004 894", "dates au format américain", "11/07/2020 12:00:00 AM", "2020-11-07"],
+            ["677 678", "signalements sans arme décrite", "case vide", "no description"],
+            ["138", "âges impossibles, de -4 à 120 ans", "-4", "vide"],
+            ["115", "codes de sexe inconnus", "H", "vide"],
+        ],
     },
     {
         title: "Décès 2025 en France",
@@ -492,7 +509,12 @@ const projects = [
         text: "Sur chaque ligne, le lieu, la date et les identifiants sont collés les uns aux autres. Des expressions régulières repèrent chaque partie et la rangent dans sa colonne, puis la date devient une vraie date, prête à être filtrée ou comptée.",
         tags: ["PySpark", "Regex", "Parsing"],
         links: [{ label: "GitHub", url: `${GH}/data-deces-2025-france` }],
-        samples: [["fichier", "nom/localisation", "5 colonnes"], ["date", "AAAAMMJJ", "vraie date"], ["nom", "caractères parasites", "lettres seules"]],
+        dirty: [
+            ["0", "nom de colonne dans le fichier", "aucun en-tête", "5 colonnes nommées"],
+            ["4", "informations collées après le nom", "identifiant + lieu + date + numéro", "une colonne chacune"],
+            ["8", "chiffres collés pour chaque date", "AAAAMMJJ", "AAAA-MM-JJ"],
+            ["1", "étoile entre le nom et les prénoms", "NOM*PRENOMS", "nom prenoms"],
+        ],
     },
     {
         title: "Pêche industrielle & Covid-19",
@@ -502,17 +524,27 @@ const projects = [
         text: "Pour la pêche, de 1999 à 2012, les libellés abrégés sont écrits en toutes lettres et les valeurs converties en nombres. Pour le Covid-19, de mars 2020 à septembre 2022, un fichier de 67 colonnes retrouve de vrais nombres et de vraies dates.",
         tags: ["PySpark", "Python", "Typage"],
         links: [{ label: "Pêche", url: `${GH}/data-chiffres-sur-la-peche-indistruelle-de-cote-d-ivoire` }, { label: "Covid-19", url: `${GH}/data-covid` }],
-        samples: [["statut", "Prix moyen / kg", "prix moyen par kg"], ["catégorie", "CHALUTIERE", "chalutiere"], ["valeur", "\"4691.606\" en texte", "4691.606"]],
+        dirty: [
+            ["743", "valeurs de pêche lues comme du texte", "\"4691.606\"", "4691.606"],
+            ["5", "façons d'écrire le prix moyen", "Prix moy/kg", "prix moyen par kg"],
+            ["62", "colonnes Covid-19 lues comme du texte", "\"38.714\"", "38.714"],
+            ["24 784", "cases Covid-19 vides, sur 62 176", "", "laissées vides, rien n'est inventé"],
+        ],
     },
     {
         title: "Sneakers : Nike & StockX",
         category: "pandas",
         badge: "1 000 ventes StockX, 110 lignes Nike",
         intro: "Préparer des ventes de sneakers pour comparer prix de revente et prix d'origine.",
-        text: "Sur StockX, les prix arrivent en texte avec le signe dollar et les dates au format américain : tout est converti. Côté Nike, les colonnes inutiles et les lignes incomplètes sont retirées. Chaque script enregistre un CSV propre.",
+        text: "Sur StockX, les prix arrivent en texte avec le signe dollar et les dates au format américain : tout est converti. Côté Nike, les colonnes sans information utile sont retirées. Chaque script enregistre un CSV propre.",
         tags: ["Pandas", "Python", "CSV"],
         links: [{ label: "Nike", url: `${GH}/nettoyage-ventes-nike` }, { label: "StockX", url: `${GH}/nettoyage-donnees-stockx` }],
-        samples: [["date", "9/1/17", "2017-09-01"], ["prix", "$1,230", "1230.0"], ["marque", "· Yeezy", "yeezy"]],
+        dirty: [
+            ["2 000", "prix StockX avec le signe dollar", "$1,097", "1097.0"],
+            ["2 000", "dates au format américain", "9/1/17", "2017-09-01"],
+            ["780", "marques précédées d'un espace", "\" Yeezy\"", "yeezy"],
+            ["92", "prix catalogue Nike à zéro", "0", "colonne retirée"],
+        ],
     },
     {
         title: "Dépenses finance & données RH",
@@ -522,7 +554,13 @@ const projects = [
         text: "Côté finance, Pandas écarte les montants invalides, uniformise devises, services et statuts de paiement, lit des dates écrites dans plusieurs formats, puis retire doublons et lignes incomplètes. Côté RH, PySpark met au propre les noms des employés.",
         tags: ["Pandas", "PySpark", "NumPy"],
         links: [{ label: "GitHub", url: `${GH}/nettoyage-finance-rh` }],
-        samples: [["date", "10 Mar 2026", "2026-03-10"], ["devise", "F CFA", "fcfa"], ["service", "PRODUCTION", "production"]],
+        dirty: [
+            ["4", "formats de date mélangés", "10 Mar 2026", "2026-03-10"],
+            ["46", "façons d'écrire 8 services", "\"Direction \", DIRECTION", "direction"],
+            ["69", "montants vides ou en lettres", "inconnu", "ligne retirée"],
+            ["56", "dépenses en double", "deux lignes identiques", "une seule"],
+            ["40", "noms d'employés entourés d'espaces", "\"  Rémy Marie   \"", "rémy marie"],
+        ],
     },
     {
         title: "RH : employés, projets & affectations",
@@ -532,7 +570,12 @@ const projects = [
         text: "DuckDB lit directement les fichiers. Les requêtes uniformisent noms, services et statuts, convertissent les budgets en nombres et comptent les employés sans ville, pour savoir ce qui manque avant d'analyser.",
         tags: ["DuckDB", "SQL", "Python"],
         links: [{ label: "GitHub", url: `${GH}/analyse-rh-projets-duckdb` }],
-        samples: [["service", "SUPPORT CLIENT", "support client"], ["budget", "19000000", "19000000.0"], ["nom", "Djénéba Sylla", "djénéba sylla"]],
+        dirty: [
+            ["14", "façons d'écrire 8 services", "SUPPORT CLIENT", "support client"],
+            ["20", "façons d'écrire 10 villes", "Daloa, daloa", "daloa"],
+            ["6", "employés sans ville", "case vide", "comptés à part"],
+            ["40", "budgets à convertir", "19000000", "19000000.0"],
+        ],
     },
     {
         title: "Applications web & mobiles",
@@ -601,7 +644,7 @@ function Projects() {
             </div>
 
             <ol className={styles.projList}>
-                {shown.map(({ title, category, badge, intro, text, tags, links, samples }, i) => (
+                {shown.map(({ title, category, badge, intro, text, tags, links, dirty, note }, i) => (
                     <li key={title}>
                         <button
                             type="button"
@@ -620,15 +663,19 @@ function Projects() {
                                 <p className={styles.projBadge}>{badge}</p>
                                 <p className={styles.projIntro}>{intro}</p>
                                 <p className={styles.projText}>{text}</p>
-                                {samples && (
-                                    <dl className={styles.projSamples}>
-                                        {samples.map(([name, raw, clean], n) => (
-                                            <div key={name} style={{ "--n": n }}>
-                                                <dt>{name}</dt>
-                                                <dd><del>{raw}</del><ins>{clean}</ins></dd>
-                                            </div>
-                                        ))}
-                                    </dl>
+                                {dirty && (
+                                    <>
+                                        <p className={styles.projDirtyTitle}>Ce qui était sale</p>
+                                        <dl className={styles.projDirty}>
+                                            {dirty.map(([count, what, raw, clean], n) => (
+                                                <div key={what} style={{ "--n": n }}>
+                                                    <dt><b>{count}</b><span>{what}</span></dt>
+                                                    <dd>{raw && <del>{raw}</del>}<ins>{clean}</ins></dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                        {note && <p className={styles.projNote}>{note}</p>}
+                                    </>
                                 )}
                                 <div className={styles.projectTags}>{tags.map((t) => <span key={t}>{t}</span>)}</div>
                                 <div className={styles.dashActions}>
@@ -683,6 +730,7 @@ function Certifications() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.certItem}
+                        data-cursor="Voir le certificat"
                         style={{ animationDelay: `${idx * 0.05}s` }}
                     >
                         <div className={styles.certItemHeader}>
@@ -772,7 +820,7 @@ export default function Portfolio() {
 
     return (
         <>
-            <Cursor />
+            <Cursor ready={!loading} />
             <Navbar />
             <Hero ready={ready} intro={loading} />
             <Marquee words={marqueeWords} />

@@ -103,7 +103,7 @@ export default function ScrollRail({ visible }) {
     }, []);
 
     return (
-        <div ref={railRef} className={`${styles.rail} ${visible ? styles.railReady : ""}`} data-cursor aria-hidden="true">
+        <div ref={railRef} className={`${styles.rail} ${visible ? styles.railReady : ""}`} data-cursor="" data-frame="off" aria-hidden="true">
             <span ref={fillRef} className={styles.railFill} />
             {STOPS.map(([id], i) => <span key={id} ref={(el) => { ticksRef.current[i] = el; }} className={styles.railTick} />)}
             <span ref={thumbRef} className={styles.railThumb}>

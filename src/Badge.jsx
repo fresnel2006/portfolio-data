@@ -340,7 +340,7 @@ export default function Badge({ photo, intro }) {
                     <span><b>folio</b></span>
                 </div>
             )}
-            {enabled && <canvas ref={canvasRef} className={styles.badgeCanvas} aria-hidden="true" data-cursor />}
+            {enabled && <canvas ref={canvasRef} className={styles.badgeCanvas} aria-hidden="true" data-cursor="Tirer" data-frame="off" />}
             <span className={styles.flipHint}>
                 <i className={enabled ? "fa-regular fa-hand" : "fa-solid fa-wand-magic-sparkles"}></i>
                 {enabled ? "Tire sur le badge, clique pour le retourner" : "Passe la souris pour voir la vraie photo"}

@@ -6,7 +6,8 @@ import { opening as intro } from "./opening.js";
 // puis chaque curseur trace le cadre d'un élément et le contenu se dévoile dedans.
 // Au défilement, chaque section est déjà là en sombre
 // et les curseurs viennent l'allumer élément par élément.
-// Tout est dessiné sur un canvas posé par-dessus : la mise en page n'est jamais modifiée.
+// Les curseurs volent sur un canvas fixe. Les cadres, eux, sont posés dans la page,
+// à côté de leur élément : même en défilant très vite ils ne bougent pas par rapport à lui.
 
 // Durées en secondes. Tout est court : le visiteur doit pouvoir lire presque tout de suite.
 const DRAW = 0.46;      // tracé du cadre, le contenu se dévoile dedans en même temps
@@ -15,8 +16,8 @@ const PATIENCE = 2500;  // badge trop long à préparer (ms) : le site s'affiche
 const LIMIT = 6000;     // dans tous les cas, le site est ouvert après ce délai
 const MAX_WAIT = 0.18;  // au-delà, un élément se construit sans attendre un curseur
 const DIM = 0.34;       // lumière d'un élément que les curseurs n'ont pas encore allumé (voir le CSS)
-const GREEN = "16, 185, 129";
-const BLUE = "96, 165, 250";
+const GREEN = "16 185 129";
+const BLUE = "96 165 250";
 
 const pick = (names) => names.map((n) => `.${styles[n]}`).join(", ");
 
@@ -39,7 +40,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 const show = (el) => el.removeAttribute("data-swarm");
 
-function createSwarm(canvas, { opening, onReveal, onDone }) {
+function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
         onReveal();
@@ -133,12 +134,50 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         ctx.lineTo(4.4, 12.4);
         ctx.lineTo(11.6, 12);
         ctx.closePath();
-        ctx.fillStyle = color || "#fff";
+        ctx.fillStyle = color;
         ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
         ctx.lineWidth = 1.2;
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+    };
+
+    // ── Cadres ──
+    const colorOf = (c) => (c.i % 5 === 0 ? `rgb(${GREEN})` : c.i % 5 === 2 ? `rgb(${BLUE})` : "#fff");
+
+    // Un élément fixe ou collé à l'écran garde son cadre avec lui, les autres dans la page
+    const hostOf = (el) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+            if (/sticky|fixed/.test(getComputedStyle(p).position)) return p;
+        }
+        return layer;
+    };
+
+    const makeBox = (job) => {
+        const box = document.createElement("div"), c = job.cursor;
+        box.className = `${styles.swarmBox} ${openingJobs?.includes(job) ? styles.swarmGuides : ""}`;
+        box.setAttribute("aria-hidden", "true");
+        box.style.setProperty("--c", job.color);
+        box.innerHTML = `${job.kind === "block" ? "<u></u>" : ""}<i></i><i></i><i></i><i></i><b></b>`
+            + (c ? `<svg width="12" height="17"><path d="M0 0V16.5L4.4 12.4 11.6 12Z" fill="${colorOf(c)}" stroke="rgba(0,0,0,.75)" stroke-width="1.2"/></svg>` : "");
+        job.host = hostOf(job.el);
+        job.host.append(box);
+        job.box = box;
+    };
+
+    const placeBox = (job, x, y, w, h, alpha, fill) => {
+        if (!job.box) makeBox(job);
+        const { box, host } = job, o = host.getBoundingClientRect();
+        const label = box.querySelector("b"), flat = box.querySelector("u");
+        box.style.transform = `translate(${Math.round(x - o.left - host.clientLeft)}px, ${Math.round(y - o.top - host.clientTop)}px)`;
+        box.style.width = `${Math.round(w)}px`;
+        box.style.height = `${Math.round(h)}px`;
+        box.style.opacity = alpha;
+        if (flat) flat.style.opacity = 0.2 * fill;
+        // Coin plus bas que l'écran : le curseur reste visible au bord du cadre
+        if (job.cursor) box.querySelector("svg").style.top = `${Math.min(h, H - 6 - y)}px`;
+        label.hidden = w <= 150 || h <= 60;
+        label.textContent = `${Math.round(w)} × ${Math.round(h)}`;
     };
 
     // ── Construction d'un élément ──
@@ -151,7 +190,6 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             el, kind, state: "queue",
             // Départs décalés, pour que les curseurs ne bougent pas tous ensemble
             t0: clock + Math.random() * (phase === "scatter" ? 0.16 : 0.05),
-            inNav: navbar.contains(el),
             color: el.closest(`.${styles.sectionDash}`) ? BLUE : GREEN,
             // Au défilement, l'élément est déjà là en sombre : le curseur l'allume
             live: phase === "live",
@@ -166,6 +204,8 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         if (!job.lit) show(job.el);
         job.state = "done";
         if (job.cursor) {
+            // Le curseur quitte le cadre et retourne sur le canvas
+            job.box?.querySelector("svg")?.remove();
             job.cursor.mode = "rest";
             job.cursor.until = clock + 0.6 + Math.random() * 0.8;
             job.cursor = null;
@@ -246,49 +286,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
             if (alpha === 0) job.state = "done";
         } else return;
 
-        ctx.save();
-        if (!job.inNav) {
-            // Les cadres passent sous la barre de navigation, comme le contenu
-            ctx.beginPath();
-            ctx.rect(0, navbar.getBoundingClientRect().bottom, W, H);
-            ctx.clip();
-        }
-        drawBox(job, x, y, w * k, h * k, alpha, fill);
-        ctx.restore();
-    };
-
-    const drawBox = (job, x, y, w, h, alpha, fill) => {
-        const { color, kind } = job;
-        if (openingJobs?.includes(job) && w > 60) {
-            // Repères d'alignement, à l'ouverture seulement
-            ctx.fillStyle = `rgba(${color}, ${0.16 * alpha})`;
-            ctx.fillRect(x, 0, 1, H);
-            ctx.fillRect(0, y + h, W, 1);
-        }
-        if (kind === "block" && fill > 0) {
-            ctx.fillStyle = `rgba(${color}, ${0.2 * fill})`;
-            ctx.fillRect(x, y, w, h);
-        }
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = `rgb(${color})`;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w), Math.round(h));
-        ctx.fillStyle = "#fff";
-        for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
-            ctx.fillRect(hx - 2.5, hy - 2.5, 6, 6);
-            ctx.strokeRect(hx - 2.5, hy - 2.5, 6, 6);
-        }
-        // Dimensions réelles du cadre, comme dans un outil de design
-        if (w > 150 && h > 60) {
-            const label = `${Math.round(w)} × ${Math.round(h)}`;
-            ctx.font = "500 11px Poppins, sans-serif";
-            const lw = ctx.measureText(label).width + 12, ly = Math.min(y + h + 7, H - 24);
-            ctx.fillStyle = `rgb(${color})`;
-            ctx.fillRect(x + w / 2 - lw / 2, ly, lw, 18);
-            ctx.fillStyle = "#0b0b0b";
-            ctx.fillText(label, x + w / 2 - lw / 2 + 6, ly + 13);
-        }
-        ctx.globalAlpha = 1;
+        placeBox(job, x, y, w * k, h * k, alpha, fill);
     };
 
     // ── Ouverture ──
@@ -325,9 +323,10 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
 
         cursors.forEach((c) => moveCursor(c, dt));
         jobs.forEach(stepJob);
-        for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].state === "done") jobs.splice(i, 1);
+        for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].state === "done") jobs.splice(i, 1)[0].box?.remove();
         if (openingJobs && revealAt === Infinity && openingJobs.every((j) => j.state === "done")) endOpening();
-        cursors.forEach((c) => drawCursor(c, c.i % 5 === 0 ? `rgb(${GREEN})` : c.i % 5 === 2 ? `rgb(${BLUE})` : null));
+        // Au travail, le curseur est dessiné dans le cadre lui-même
+        cursors.forEach((c) => { if (c.mode !== "work") drawCursor(c, colorOf(c)); });
 
         // Plus rien à dessiner : la boucle s'arrête jusqu'à la prochaine section
         const busy = phase === "swarm" || openingJobs || jobs.length || cursors.some((c) => c.mode !== "away");
@@ -402,6 +401,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         destroy() {
             cancelAnimationFrame(raf);
             observer.disconnect();
+            jobs.forEach((job) => job.box?.remove());
             window.removeEventListener("wheel", scatter);
             window.removeEventListener("touchmove", scatter);
             window.removeEventListener("keydown", onKey);
@@ -414,11 +414,12 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
 
 export default function Swarm({ opening, onReveal, onDone }) {
     const canvasRef = useRef(null);
+    const layerRef = useRef(null);
     const [withOpening] = useState(opening);
 
     // Avant le premier affichage, pour que le contenu ne clignote pas
     useLayoutEffect(() => {
-        const swarm = createSwarm(canvasRef.current, { opening: withOpening, onReveal, onDone });
+        const swarm = createSwarm(canvasRef.current, layerRef.current, { opening: withOpening, onReveal, onDone });
         return () => swarm.destroy();
     }, [withOpening, onReveal, onDone]);
 
@@ -429,5 +430,10 @@ export default function Swarm({ opening, onReveal, onDone }) {
         return () => window.removeEventListener("beforeprint", showAll);
     }, []);
 
-    return <canvas ref={canvasRef} className={styles.swarm} aria-hidden="true" />;
+    return (
+        <>
+            <div ref={layerRef} className={styles.swarmLayer} aria-hidden="true" />
+            <canvas ref={canvasRef} className={styles.swarm} aria-hidden="true" />
+        </>
+    );
 }

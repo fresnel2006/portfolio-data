@@ -1,60 +1,7 @@
-import { useEffect, useRef } from "react";
 import styles from "./Portfolio.module.css";
-import { prefersReducedMotion } from "./motion.js";
 
-// Effets visuels du portfolio : curseur, bandeau défilant et titres animés lettre par lettre.
+// Effets visuels du portfolio : bandeau défilant et titres animés lettre par lettre.
 // Tout est fait maison (aucun script externe) pour garder une CSP stricte.
-
-// ─── Curseur personnalisé (souris uniquement) ────────────────────────────────
-
-export function Cursor() {
-    const dotRef = useRef(null);
-    const ringRef = useRef(null);
-
-    useEffect(() => {
-        if (!window.matchMedia("(pointer: fine)").matches || prefersReducedMotion()) return;
-        const dot = dotRef.current;
-        const ring = ringRef.current;
-        let x = -100, y = -100, rx = -100, ry = -100, raf = 0;
-
-        const onMove = (e) => {
-            x = e.clientX;
-            y = e.clientY;
-            dot.style.transform = `translate(${x}px, ${y}px)`;
-            const interactive = e.target.closest?.("a, button, [data-cursor]");
-            ring.classList.toggle(styles.cursorHover, Boolean(interactive));
-            dot.classList.add(styles.cursorVisible);
-            ring.classList.add(styles.cursorVisible);
-        };
-        const onLeave = () => {
-            dot.classList.remove(styles.cursorVisible);
-            ring.classList.remove(styles.cursorVisible);
-        };
-        // L'anneau suit le point avec un léger retard
-        const loop = () => {
-            rx += (x - rx) * 0.16;
-            ry += (y - ry) * 0.16;
-            ring.style.transform = `translate(${rx}px, ${ry}px)`;
-            raf = requestAnimationFrame(loop);
-        };
-
-        window.addEventListener("mousemove", onMove);
-        document.addEventListener("mouseleave", onLeave);
-        raf = requestAnimationFrame(loop);
-        return () => {
-            window.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseleave", onLeave);
-            cancelAnimationFrame(raf);
-        };
-    }, []);
-
-    return (
-        <>
-            <div ref={ringRef} className={styles.cursorRing} aria-hidden="true" />
-            <div ref={dotRef} className={styles.cursorDot} aria-hidden="true" />
-        </>
-    );
-}
 
 // ─── Bandeau de mots qui défile ──────────────────────────────────────────────
 

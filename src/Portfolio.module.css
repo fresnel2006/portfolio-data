@@ -118,7 +118,7 @@
     color: #737373;
 }
 
-.navLinks a:hover {
+.navLinks a:not(.btnPrimarySm):hover {
     color: #ffffff;
     transition: color 0.2s;
 }
@@ -1621,6 +1621,89 @@ a.projectCard {
 }
 
 /* ── Essaim de curseurs ── */
+/* Les cadres vivent dans la page : ils défilent avec leur élément, sans aucun retard */
+.swarmLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    overflow: clip;
+    pointer-events: none;
+}
+
+.swarmBox {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 7;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid rgb(var(--c));
+    pointer-events: none;
+}
+
+.swarmBox i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border: 1px solid rgb(var(--c));
+    background: #fff;
+}
+
+.swarmBox i:nth-of-type(1) { top: -4px; left: -4px; }
+.swarmBox i:nth-of-type(2) { top: -4px; right: -4px; }
+.swarmBox i:nth-of-type(3) { bottom: -4px; left: -4px; }
+.swarmBox i:nth-of-type(4) { bottom: -4px; right: -4px; }
+
+/* Aplat des blocs, qui s'efface quand le cadre est tiré */
+.swarmBox u {
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--c));
+}
+
+/* Dimensions réelles du cadre, comme dans un outil de design */
+.swarmBox b {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    padding: 0 6px;
+    transform: translateX(-50%);
+    font: 500 11px/18px Poppins, sans-serif;
+    white-space: nowrap;
+    color: #0b0b0b;
+    background: rgb(var(--c));
+}
+
+.swarmBox svg {
+    position: absolute;
+    top: 100%;
+    left: 100%;
+    overflow: visible;
+}
+
+/* Repères d'alignement, à l'ouverture seulement */
+.swarmGuides::before,
+.swarmGuides::after {
+    content: "";
+    position: absolute;
+    background: rgb(var(--c) / 0.16);
+}
+
+.swarmGuides::before {
+    top: -100vh;
+    left: 0;
+    width: 1px;
+    height: 200vh;
+}
+
+.swarmGuides::after {
+    top: 100%;
+    left: -100vw;
+    width: 200vw;
+    height: 1px;
+}
+
 .swarm {
     position: fixed;
     inset: 0;
@@ -1645,44 +1728,67 @@ a.projectCard {
     opacity: 0.34 !important;
 }
 
-/* ── Curseur personnalisé ── */
-.cursorDot,
-.cursorRing {
+/* ── Souris du visiteur ── */
+.ownCursor {
+    --souris: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='32' viewBox='0 0 26 32'%3E%3Cpath transform='translate%282 2%29 scale%281%29' d='M0 0V24.8L6.6 18.6 17.4 18Z' fill='%2310b981' stroke='%230b0b0b' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2;
+}
+
+.ownCursor .sectionDash {
+    --souris: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='32' viewBox='0 0 26 32'%3E%3Cpath transform='translate%282 2%29 scale%281%29' d='M0 0V24.8L6.6 18.6 17.4 18Z' fill='%2360a5fa' stroke='%230b0b0b' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2;
+}
+
+.ownCursor,
+.ownCursor * {
+    cursor: var(--souris), auto !important;
+}
+
+.sourisFrame,
+.sourisLabel {
     position: fixed;
     top: 0;
     left: 0;
     z-index: 9998;
     pointer-events: none;
-    border-radius: 50%;
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.2s;
 }
 
-.cursorDot {
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    background-color: #10b981;
+.sourisFrame {
+    --bras: 7px;
 }
 
-.cursorRing {
-    width: 36px;
-    height: 36px;
-    margin: -18px 0 0 -18px;
-    border: 1.5px solid rgba(16, 185, 129, 0.6);
-    transition: opacity 0.3s, width 0.3s, height 0.3s, margin 0.3s, background-color 0.3s;
+.sourisFrame i {
+    position: absolute;
+    width: var(--bras);
+    height: var(--bras);
+    border: 0 solid rgb(var(--souris-c, 16 185 129) / 0.55);
+    transition: width 0.2s, height 0.2s, border-color 0.2s;
 }
 
-.cursorVisible {
+.sourisFrame i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.sourisFrame i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.sourisFrame i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.sourisFrame i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+.sourisHeld {
+    --bras: 11px;
+}
+
+.sourisHeld i,
+.sourisDown i {
+    border-color: rgb(var(--souris-c, 16 185 129));
+}
+
+.sourisLabel {
+    padding: 3px 9px;
+    font: 500 12px/18px Poppins, sans-serif;
+    white-space: nowrap;
+    color: #0b0b0b;
+    background: rgb(var(--souris-c, 16 185 129));
+}
+
+.sourisOn {
     opacity: 1;
-}
-
-.cursorHover {
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
-    background-color: rgba(16, 185, 129, 0.12);
-    border-color: #10b981;
 }
 
 /* ── Bandeau de mots qui défile ── */
@@ -2036,49 +2142,92 @@ a.projectCard {
     color: #b5b5b5;
 }
 
-/* Vraies valeurs, avant puis après le script */
-.projSamples {
-    margin: 0 0 24px;
+/* Vrais défauts comptés dans les fichiers, avant puis après le script */
+.projDirtyTitle {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
 }
 
-.projSamples > div {
-    padding: 11px 0;
+.projDirty {
+    margin: 0 0 20px;
+}
+
+.projDirty > div {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: baseline;
+    padding: 9px 0;
     border-top: 1px solid #1f1f1f;
 }
 
-.projSamples dt {
-    font-size: 0.8rem;
-    color: #8a8a8a;
+.projDirty dt {
+    display: contents;
 }
 
-.projSamples dd {
+.projDirty b {
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: #fff;
+}
+
+.projDirty span {
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: #d4d4d4;
+}
+
+.projDirty dd {
+    grid-column: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 18px;
+    column-gap: 14px;
     margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
 }
 
-.projSamples del {
-    font-size: 0.98rem;
+.projDirty del {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     color: #f87171;
     text-decoration-color: rgba(248, 113, 113, 0.55);
 }
 
-.projSamples ins {
-    font-size: clamp(1.2rem, 2vw, 1.6rem);
+.projDirty ins {
     font-weight: 600;
-    letter-spacing: -0.02em;
     text-decoration: none;
-    color: #fff;
+    color: #10b981;
     animation: projClean 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     animation-delay: calc(var(--n) * 60ms + 60ms);
+}
+
+@media (max-width: 600px) {
+    .projDirty > div {
+        grid-template-columns: 92px minmax(0, 1fr);
+        column-gap: 12px;
+    }
+
+    .projDirty b {
+        font-size: 1.12rem;
+    }
+}
+
+.projNote {
+    margin: -8px 0 20px;
+    font-size: 0.85rem;
+    color: #8a8a8a;
 }
 
 @keyframes projClean {
     from {
         clip-path: inset(0 100% 0 0);
-        color: #10b981;
     }
 
     to {
@@ -2088,7 +2237,7 @@ a.projectCard {
 
 @media (min-width: 900px) {
     .projList {
-        min-height: 560px;
+        min-height: 760px;
     }
 
     .projHead {
@@ -2110,7 +2259,7 @@ a.projectCard {
 
 @media (prefers-reduced-motion: reduce) {
     .projDetail,
-    .projSamples ins {
+    .projDirty ins {
         animation: none;
     }
 }
@@ -2540,6 +2689,8 @@ a.projectCard {
 }
 
 .footerGiant {
+    /* Décor : il ne doit pas couvrir les liens juste au-dessus */
+    pointer-events: none;
     margin-top: 48px;
     font-size: clamp(5rem, 24vw, 22rem);
     font-weight: 900;

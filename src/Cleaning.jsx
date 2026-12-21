@@ -177,6 +177,8 @@ export default function Cleaning() {
                 </span>
                 <input
                     type="range"
+                    data-cursor="Glisser"
+                    data-frame="off"
                     min="0"
                     max="100"
                     step="0.1"

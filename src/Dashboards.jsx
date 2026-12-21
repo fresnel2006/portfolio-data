@@ -247,6 +247,7 @@ function Report({ report, active, onSelect, onOpen, children }) {
             <button
                 type="button"
                 className={styles.reportOpen}
+                data-cursor="Agrandir"
                 onClick={() => onOpen(pages[active])}
                 aria-label={`Agrandir : ${pages[active].title}`}
             >
