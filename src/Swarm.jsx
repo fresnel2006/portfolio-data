@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
+import { createPortrait } from "./portrait.js";
 
-// Un essaim de curseurs construit la page : il tourne au centre de l'écran à l'ouverture,
+// Un essaim de curseurs construit la page : à l'ouverture il forme la photo de profil,
 // puis chaque curseur trace le cadre d'un élément et le contenu se dévoile dedans.
 // La même chose se répète pour chaque section au défilement.
 // Tout est dessiné sur un canvas posé par-dessus : la mise en page n'est jamais modifiée.
 
 // Durées en secondes. Tout est court : le visiteur doit pouvoir lire presque tout de suite.
-const SWARM = 1.05;     // vol au centre, à l'ouverture
 const DRAW = 0.46;      // tracé du cadre, le contenu se dévoile dedans en même temps
 const FADE = 0.45;      // disparition du cadre
 const MAX_WAIT = 0.18;  // au-delà, un élément se construit sans attendre un curseur
@@ -35,7 +35,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 const show = (el) => el.removeAttribute("data-swarm");
 
-function createSwarm(canvas, { opening, onReveal, onDone }) {
+function createSwarm(canvas, { opening, photo, onReveal, onDone }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) {
         onReveal();
@@ -60,6 +60,8 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
+
+    let portrait = opening ? createPortrait(photo, W, H) : null;
 
     // ── Curseurs ──
     const cursors = Array.from({ length: W < 700 ? 11 : 20 }, (_, i) => ({
@@ -92,12 +94,12 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     };
 
     const swarmPoint = (c) => {
-        // Deux groupes qui se croisent autour du centre
+        // Les grands curseurs tournent autour du portrait
         const g = c.i % 2 ? 1 : -1, t = clock * 3.1 + g * 1.57 + (c.i / cursors.length) * 1.5;
-        const r = Math.min(W, H) * 0.17 + Math.sin(c.seed + clock * 2.4) * 22;
+        const wave = Math.sin(c.seed + clock * 2.4) * 18;
         return [
-            W / 2 + Math.cos(t) * r * 1.35 + Math.sin(c.seed * 7) * 20,
-            H / 2 + Math.sin(t) * r * (0.75 + 0.25 * Math.sin(clock * 2)) + Math.cos(c.seed * 5) * 20,
+            W / 2 + Math.cos(t) * (portrait.half[0] + 46 + wave) + Math.sin(c.seed * 7) * 18,
+            H / 2 + Math.sin(t) * (portrait.half[1] + 30 + wave) + Math.cos(c.seed * 5) * 18,
         ];
     };
 
@@ -288,6 +290,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     const scatter = () => {
         if (phase !== "swarm") return;
         phase = "scatter";
+        portrait.leave(clock);
         show(navbar);
         cursors.forEach((c) => { c.mode = "rest"; c.until = clock + 0.5 + Math.random() * 0.6; });
         const visible = [...kinds.keys()].filter((el) => {
@@ -305,19 +308,15 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     };
 
     const frame = (now) => {
-        const dt = Math.min((now - last) / 1000, 0.05);
+        const dt = Math.min((now - last) / 1000, phase === "swarm" ? 0.1 : 0.05);
         last = now;
         clock += dt;
         ctx.clearRect(0, 0, W, H);
 
-        if (phase === "swarm") {
-            const a = Math.min(clock * 6, 1, (SWARM - clock) * 6);
-            ctx.font = "700 30px Poppins, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillStyle = `rgba(255, 255, 255, ${0.28 * clamp(a, 0, 1)})`;
-            ctx.fillText("TA", W / 2, H / 2 + 10);
-            ctx.textAlign = "left";
-            if (clock >= SWARM) scatter();
+        if (portrait) {
+            portrait.draw(ctx, clock);
+            if (phase === "swarm" && portrait.done(clock)) scatter();
+            if (portrait.over(clock)) portrait = null;
         }
         if (clock >= revealAt) { revealAt = Infinity; onReveal(); }
 
@@ -328,7 +327,7 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
         cursors.forEach((c) => drawCursor(c, c.i % 5 === 0 ? `rgb(${GREEN})` : c.i % 5 === 2 ? `rgb(${BLUE})` : null));
 
         // Plus rien à dessiner : la boucle s'arrête jusqu'à la prochaine section
-        const busy = phase === "swarm" || openingJobs || jobs.length || cursors.some((c) => c.mode !== "away");
+        const busy = portrait || openingJobs || jobs.length || cursors.some((c) => c.mode !== "away");
         raf = busy ? requestAnimationFrame(frame) : 0;
     };
 
@@ -410,15 +409,15 @@ function createSwarm(canvas, { opening, onReveal, onDone }) {
     };
 }
 
-export default function Swarm({ opening, onReveal, onDone }) {
+export default function Swarm({ opening, photo, onReveal, onDone }) {
     const canvasRef = useRef(null);
     const [withOpening] = useState(opening);
 
     // Avant le premier affichage, pour que le contenu ne clignote pas
     useLayoutEffect(() => {
-        const swarm = createSwarm(canvasRef.current, { opening: withOpening, onReveal, onDone });
+        const swarm = createSwarm(canvasRef.current, { opening: withOpening, photo, onReveal, onDone });
         return () => swarm.destroy();
-    }, [withOpening, onReveal, onDone]);
+    }, [withOpening, photo, onReveal, onDone]);
 
     // Une impression montre toujours la page entière
     useEffect(() => {

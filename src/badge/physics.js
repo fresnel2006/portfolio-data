@@ -204,12 +204,13 @@ export function createRig({ anchor, drop, link, width, height, slot }) {
         rig.breeze = 1;
     };
 
-    // Entrée : le badge tombe du haut et se balance
+    // Entrée : le cordon se déroule depuis le haut et le badge descend en se balançant un peu
     rig.fall = () => {
-        card.q = spin(spin([0, 0, 0, 1], [0, 1, 0], 1.1), [0, 0, 1], 0.35);
-        rig.twist = -1.1;
-        place(anchor[1] + height * 0.75, 30);
-        card.v = [260, -500, 0];
+        card.q = spin(spin([0, 0, 0, 1], [0, 1, 0], 0.7), [0, 0, 1], 0.1);
+        rig.twist = -0.7;
+        stretch = 0.08;
+        place(anchor[1] - link - seg * (COUNT - 1) * stretch - hole[1]);
+        card.v = [90, 0, 0];
     };
 
     settle();

@@ -818,7 +818,7 @@ export default function Portfolio() {
             <Certifications />
             <Experience />
             <Footer />
-            {!prefersReducedMotion() && <Swarm opening={loading} onReveal={reveal} onDone={finishLoading} />}
+            {!prefersReducedMotion() && <Swarm opening={loading} photo={photo} onReveal={reveal} onDone={finishLoading} />}
         </>
     );
 }
