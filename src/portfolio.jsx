@@ -4,7 +4,8 @@ import photo from './assets/ma photo.jpg';
 import Avatar from "./Avatar.jsx";
 import { Loader, Cursor, Marquee, SplitText } from "./Effects.jsx";
 import { useStackCards, prefersReducedMotion } from "./motion.js";
-import { CacaoProject, CleaningShowcase, Services } from "./Sections.jsx";
+import { Services } from "./Sections.jsx";
+import Cleaning from "./Cleaning.jsx";
 import Dashboards from "./Dashboards.jsx";
 // ─── Données ────────────────────────────────────────────────────────────────
 
@@ -223,9 +224,9 @@ function Navbar() {
                 <nav className={styles.navLinks}>
                     <a href="#about" className={styles.navLinkHidden}>À propos</a>
                     <a href="#skills" className={styles.navLinkHidden}>Compétences</a>
-                    <a href="#featured" className={styles.navLinkHidden}>Projets</a>
                     <a href="#dashboards" className={styles.navLinkHidden}>Dashboards</a>
-                    <a href="#cleaning" className={styles.navLinkHidden}>Avant / après</a>
+                    <a href="#cleaning" className={styles.navLinkHidden}>Nettoyage</a>
+                    <a href="#projects" className={styles.navLinkHidden}>Projets</a>
                     <a href="#certifications" className={styles.navLinkHidden}>Certifications</a>
                     <a href="#experience" className={styles.navLinkHidden}>Expérience</a>
                     <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnGithub}>
@@ -250,8 +251,8 @@ function Hero({ ready }) {
                             <span className={styles.statusDot}></span>
                             Disponible pour stages & projets
                         </div>
-                        <a href="#featured" className={styles.badgeNew}>
-                            <span>À voir</span> Cacao & déforestation →
+                        <a href="#dashboards" className={styles.badgeNew}>
+                            <span>À voir</span> Dashboards Power BI →
                         </a>
                     </div>
                     <span className={styles.monoLabel}>{"// sql · pyspark · python — Abidjan"}</span>
@@ -274,7 +275,7 @@ function Hero({ ready }) {
                         à la prise de décision.
                     </p>
                     <div className={styles.heroActions}>
-                        <a href="#featured" className={styles.btnSecondary}>Voir mes projets</a>
+                        <a href="#dashboards" className={styles.btnSecondary}>Voir mes dashboards</a>
                         <a href="https://github.com/fresnel2006" target="_blank" rel="noreferrer" className={styles.btnPrimary}>
                             Voir GitHub
                             <svg className={styles.arrowIcon} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -434,6 +435,16 @@ function Skills() {
 const GH = "https://github.com/fresnel2006";
 
 const projects = [
+    {
+        title: "Marchés alimentaires de Côte d'Ivoire",
+        category: "pyspark",
+        badge: "ETL, données ivoiriennes",
+        text: "Préparation des 111 marchés suivis par le Programme alimentaire mondial : textes nettoyés, noms de zones harmonisés, latitudes et longitudes converties en nombres et contrôlées.",
+        tags: ["PySpark", "ETL", "Géodonnées"],
+        links: [{ label: "GitHub", url: `${GH}/wfp-markets-civ` }],
+        icon: "fa-solid fa-map-location-dot",
+        visual: styles.visualDev,
+    },
     {
         title: "Hôtels & restaurants de Côte d'Ivoire",
         category: "pyspark",
@@ -750,7 +761,7 @@ export default function Portfolio() {
     // Les polices et icônes sont chargées dans index.html (versions figées + SRI)
     useEffect(() => {
         // Styles globaux body/html
-        document.body.style.fontFamily = "'Inter', sans-serif";
+        document.body.style.fontFamily = "'Poppins', sans-serif";
         document.body.style.backgroundColor = "#0b0b0b";
         document.body.style.color = "#a3a3a3";
         document.body.style.lineHeight = "1.6";
@@ -783,9 +794,9 @@ export default function Portfolio() {
             <Navbar />
             <Hero ready={!loading} />
             <Marquee words={marqueeWords} />
-            <CacaoProject />
+            {/* Le résultat d'abord, puis comment il est construit */}
             <Dashboards />
-            <CleaningShowcase />
+            <Cleaning />
             <Services />
             <Skills />
             <Projects />

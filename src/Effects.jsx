@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
-import { clamp, prefersReducedMotion } from "./motion.js";
+import { prefersReducedMotion } from "./motion.js";
 
 // Effets visuels du portfolio : écran de chargement, curseur, bandeau défilant,
 // titres animés lettre par lettre, texte révélé au défilement et cartes empilées.
@@ -145,45 +145,5 @@ export function SplitText({ text, delay = 0, step = 0.035 }) {
                 </span>
             ))}
         </span>
-    );
-}
-
-// ─── Texte révélé mot par mot pendant le défilement ──────────────────────────
-
-export function RevealWords({ text, className = "" }) {
-    const ref = useRef(null);
-
-    useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const words = el.querySelectorAll("span");
-        if (prefersReducedMotion()) {
-            words.forEach((w) => w.classList.add(styles.wordOn));
-            return;
-        }
-        let raf = 0;
-        const update = () => {
-            raf = 0;
-            const rect = el.getBoundingClientRect();
-            const vh = window.innerHeight;
-            const p = clamp((vh * 0.9 - rect.top) / (rect.height + vh * 0.4), 0, 1);
-            const lit = Math.round(p * words.length);
-            words.forEach((w, i) => w.classList.toggle(styles.wordOn, i < lit));
-        };
-        const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-        update();
-        window.addEventListener("scroll", onScroll, { passive: true });
-        window.addEventListener("resize", onScroll);
-        return () => {
-            window.removeEventListener("scroll", onScroll);
-            window.removeEventListener("resize", onScroll);
-            cancelAnimationFrame(raf);
-        };
-    }, [text]);
-
-    return (
-        <p ref={ref} className={`${styles.revealWords} ${className}`}>
-            {text.split(" ").map((w, i) => <span key={i}>{w} </span>)}
-        </p>
     );
 }
