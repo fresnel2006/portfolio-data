@@ -24,13 +24,13 @@ const pick = (names) => names.map((n) => `.${styles[n]}`).join(", ");
 // Texte : simple cadre
 const TEXTS = pick([
     "navLogo", "monoLabel", "heroDescription", "sectionTag", "sectionTitle", "sectionSubtitle",
-    "flipHint", "btnCv", "dashTitle", "reportCaption", "dashSwap", "wipeFooter", "pathStep", "aboutItem", "figure", "mission", "stageHead",
+    "flipHint", "dashTitle", "reportCaption", "dashSwap", "wipeFooter", "pathStep", "aboutItem", "figure", "mission", "stageHead",
 ]) + `, .${styles.skillsCategory} > h3, .${styles.footerContent} > *, .${styles.dashHeader} > p, .${styles.wipeHeader} > p`;
 // Bloc : cadre avec un aplat qui s'efface
 const BLOCKS = pick([
-    "navLinks", "heroBadges", "heroActions", "miniTechShelf", "badgeScene", "marquee",
+    "navLinks", "heroBadges", "heroActions", "heroMore", "badgeScene", "marquee",
     "report", "reportMenu", "dashActions", "dashPipeline", "wipeStage", "serviceRow",
-    "techBadgePro", "techBadgeSimple", "certFilters", "projHead", "projDetail", "certItem", "stageMap",
+    "techBadgePro", "techBadgeSimple", "projHead", "projDetail", "certItem", "stageMap", "phareNow",
 ]);
 // Titre d'accueil : il garde sa propre animation lettre par lettre
 const LETTERS = pick(["heroLine"]);
@@ -160,16 +160,22 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
         box.style.setProperty("--c", job.color);
         box.innerHTML = `${job.kind === "block" ? "<u></u>" : ""}<i></i><i></i><i></i><i></i><b></b>`
             + (c ? `<svg width="12" height="17"><path d="M0 0V16.5L4.4 12.4 11.6 12Z" fill="${colorOf(c)}" stroke="rgba(0,0,0,.75)" stroke-width="1.2"/></svg>` : "");
-        job.host = hostOf(job.el);
         job.host.append(box);
         job.box = box;
     };
 
+    // Tout est mesuré avant d'écrire quoi que ce soit : une seule mise en page par image, quel que soit le nombre de cadres
+    const measure = (job) => {
+        job.host ??= hostOf(job.el);
+        const o = job.host.getBoundingClientRect();
+        job.from = { x: o.left + job.host.clientLeft, y: o.top + job.host.clientTop };
+        job.rect = job.el.getBoundingClientRect();
+    };
+
     const placeBox = (job, x, y, w, h, alpha, fill) => {
         if (!job.box) makeBox(job);
-        const { box, host } = job, o = host.getBoundingClientRect();
-        const label = box.querySelector("b"), flat = box.querySelector("u");
-        box.style.transform = `translate(${Math.round(x - o.left - host.clientLeft)}px, ${Math.round(y - o.top - host.clientTop)}px)`;
+        const { box, from } = job, label = box.querySelector("b"), flat = box.querySelector("u");
+        box.style.transform = `translate(${Math.round(x - from.x)}px, ${Math.round(y - from.y)}px)`;
         box.style.width = `${Math.round(w)}px`;
         box.style.height = `${Math.round(h)}px`;
         box.style.opacity = alpha;
@@ -256,7 +262,7 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
 
     const stepJob = (job) => {
         if (!job.el.isConnected) { finish(job); return; }
-        const r = job.el.getBoundingClientRect();
+        const r = job.rect;
         // Déjà sorti de l'écran : on affiche sans animer
         if (r.bottom < 0 || r.top > H || !r.width) { finish(job); return; }
         if (job.state === "queue") start(job, r);
@@ -322,6 +328,7 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
         if (clock >= revealAt) { revealAt = Infinity; onReveal(); }
 
         cursors.forEach((c) => moveCursor(c, dt));
+        jobs.forEach(measure);
         jobs.forEach(stepJob);
         for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].state === "done") jobs.splice(i, 1)[0].box?.remove();
         if (openingJobs && revealAt === Infinity && openingJobs.every((j) => j.state === "done")) endOpening();
@@ -331,10 +338,12 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
         // Plus rien à dessiner : la boucle s'arrête jusqu'à la prochaine section
         const busy = phase === "swarm" || openingJobs || jobs.length || cursors.some((c) => c.mode !== "away");
         raf = busy ? requestAnimationFrame(frame) : 0;
+        if (!raf) canvas.style.visibility = "hidden";     // un calque de moins à superposer pendant le défilement
     };
 
     const wake = () => {
         if (raf) return;
+        canvas.style.visibility = "";
         last = performance.now();
         raf = requestAnimationFrame(frame);
     };
@@ -352,6 +361,7 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
 
     const register = (selector, kind) => {
         document.querySelectorAll(selector).forEach((el) => {
+            if (el.closest(`#voyage, .${styles.etlStage}`)) return;     // les scènes 3D animent déjà leurs textes
             if (!opening && (kind === "letters" || el.getBoundingClientRect().top < H)) return;
             kinds.set(el, kind);
         });
@@ -365,8 +375,9 @@ function createSwarm(canvas, layer, { opening, onReveal, onDone }) {
             if (kinds.has(p)) { kinds.delete(el); break; }
         }
     }
-    kinds.forEach((kind, el) => {
-        if (kind !== "letters") el.setAttribute("data-swarm", el.getBoundingClientRect().top < H ? "wait" : "dim");
+    const tops = [...kinds.keys()].map((el) => el.getBoundingClientRect().top);     // tout est lu avant d'écrire : une seule mise en page
+    [...kinds].forEach(([el, kind], i) => {
+        if (kind !== "letters") el.setAttribute("data-swarm", tops[i] < H ? "wait" : "dim");
         observer.observe(el);
     });
 

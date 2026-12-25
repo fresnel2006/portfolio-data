@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./Portfolio.module.css";
+import Icon from "./Icon.jsx";
 
 const GH = "https://github.com/fresnel2006";
 const REST = 56; // position de la ligne au repos, en %
@@ -168,7 +169,7 @@ export default function Cleaning() {
             <div
                 ref={stageRef}
                 className={`${styles.wipeStage} ${held ? "" : styles.wipeGlide}`}
-                style={{ "--x": `${x}%` }}
+                style={{ "--wipe": `${x}%` }}
             >
                 <Sheet data={data} />
                 <Sheet data={data} isClean />
@@ -196,7 +197,7 @@ export default function Cleaning() {
                 <p key={data.id}>{data.caption}</p>
                 <div className={styles.dashActions}>
                     <a href={data.repo} target="_blank" rel="noreferrer" className={styles.dashCode}>
-                        <i className="devicon-github-original"></i> Voir le code sur GitHub
+                        <Icon name="github" /> Voir le code sur GitHub
                     </a>
                 </div>
             </div>

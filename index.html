@@ -2,41 +2,37 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Portfolio data de Traore Ange Fresnel, Data Engineer et Data Analyst à Abidjan : nettoyage, pipelines et analyse de données avec Python, PySpark, Pandas, SQL et DuckDB." />
+    <meta name="description" content="Portfolio data de TRAORE Ange Fresnel, Data Engineer et Data Analyst à Abidjan : nettoyage, pipelines et analyse de données avec Python, PySpark, Pandas, SQL et DuckDB." />
     <meta name="theme-color" content="#0b0b0b" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <!-- Fond du site avant même l'arrivée du code : pas de flash blanc -->
-    <style>html { background: #0b0b0b; } #root { position: relative; }</style>
-    <title>Traore Ange Fresnel · Data Engineer & Data Analyst</title>
+    <style>
+      html, body { background: #0b0b0b; }
+      body { color: #a3a3a3; font-family: "Poppins", sans-serif; line-height: 1.6; }
+      #root { position: relative; overflow-x: clip; }
+    </style>
+    <title>TRAORE Ange Fresnel | Data Engineer & Data Analyst</title>
 
-    <!-- Photo du badge, visible dès l'ouverture -->
-    <link rel="preload" as="image" href="/src/assets/ma photo.jpg" />
+    <!-- Aperçu quand le lien est partagé (WhatsApp, LinkedIn, mail) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://portfolio-data-green.vercel.app/" />
+    <meta property="og:title" content="TRAORE Ange Fresnel | Data Engineer & Data Analyst" />
+    <meta property="og:description" content="Dashboards Power BI, pipelines ETL et nettoyage de données avec Python, PySpark, Pandas, SQL et DuckDB." />
+    <meta property="og:image" content="https://portfolio-data-green.vercel.app/partage.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Polices et icônes : versions figées + empreinte SRI (le navigateur refuse un fichier modifié).
-         media="print" : elles ne bloquent plus l'affichage, main.jsx les active dès qu'elles sont là. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" media="print" data-late href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" />
-    <link
-      rel="stylesheet"
-      media="print"
-      data-late
-      href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.18.0/devicon.min.css"
-      integrity="sha384-IFjxIKlvgyAc/5tXXd/XhJ3PLi4dLuAR1AfVgwcTAQzexIouhxg2ebx3Nh1Zi/59"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
-    <link
-      rel="stylesheet"
-      media="print"
-      data-late
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-      integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
+    <!-- Portrait du badge et police : visibles dès l'ouverture -->
+    <link rel="preload" as="image" href="/src/assets/portrait.webp" />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/poppins-400.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/poppins-500.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/poppins-600.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/poppins-700.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/poppins-800.woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>

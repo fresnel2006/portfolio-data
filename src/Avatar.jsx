@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import styles from "./Portfolio.module.css";
 
-// Portrait façon pop art (aplats verts + trame) qui révèle la vraie photo au survol.
+// Le portrait devant une lentille de phare. La photo passe en pop art (aplats verts + trame) au survol.
 // La carte s'incline en 3D en suivant la souris.
 
 export default function Avatar({ photo }) {
@@ -46,12 +46,13 @@ export default function Avatar({ photo }) {
 
             <div ref={cardRef} className={styles.portraitCard} onMouseMove={onMove} onMouseLeave={onLeave}>
                 <img src={photo} alt="" aria-hidden="true" className={styles.portraitPop} />
-                <img src={photo} alt="Traore Ange Fresnel" className={styles.portraitReal} />
+                <img src={photo} alt="TRAORE Ange Fresnel" className={styles.portraitReal} />
                 <span className={styles.portraitHalftone} />
                 <span className={styles.portraitVignette} />
                 <span className={styles.portraitGlare} />
                 <span className={styles.portraitName}>
-                    <strong>Ange Fresnel Traoré</strong>
+                    <span>Ange Fresnel</span>
+                    <strong>TRAORÉ</strong>
                     <span>Data Engineer · Data Analyst</span>
                 </span>
             </div>
